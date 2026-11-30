@@ -1,23 +1,10 @@
 import { View } from 'react-native';
 import * as C from '../../../components';
 import { useTheme } from '../../../hooks/use-theme';
-import type { BreakPeriod, Day } from '../helpers';
-import { days } from '../helpers';
+import type { OpeningHoursEditorProps } from '../../../types';
+import { Helper as H } from '../helpers';
 import { OperatorInformation } from './OperatorInformation';
 import { styles } from './styles';
-import type { InformationProps } from './types';
-
-type OpeningHoursEditorProps = InformationProps & {
-  wide: boolean;
-  opening: string;
-  closing: string;
-  breaks: BreakPeriod[];
-  selectedDays: Day[];
-  onOpeningChange: (value: string) => void;
-  onClosingChange: (value: string) => void;
-  onBreakChange: (index: number, field: keyof BreakPeriod, value: string) => void;
-  onDayChange: (day: Day, checked: boolean) => void;
-};
 
 export const OpeningHoursEditor = ({
   wide, opening, closing, breaks, selectedDays, onOpeningChange, onClosingChange,
@@ -58,7 +45,7 @@ export const OpeningHoursEditor = ({
         <C.Typography text="Select the days when these opening hours and break periods apply." style={styles.description} />
         <C.Typography text="Create additional rules for days with different hours." variant="caption" style={styles.note} />
         <View style={styles.dayRow}>
-          {days.map((day) => (
+          {H.days.map((day) => (
             <C.CheckBox key={day} label={day} checked={selectedDays.includes(day)} onValueChange={(checked) => onDayChange(day, checked)} />
           ))}
         </View>

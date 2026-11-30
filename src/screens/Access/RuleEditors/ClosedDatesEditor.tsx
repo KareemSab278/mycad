@@ -3,7 +3,7 @@ import * as C from '../../../components';
 import { DateRange } from './DateRange';
 import { OperatorInformation } from './OperatorInformation';
 import { styles } from './styles';
-import type { DateRangeProps, InformationProps } from './types';
+import type { DateRangeProps, InformationProps } from '../../../types';
 
 export const ClosedDatesEditor = ({ dateRange, ...information }: InformationProps & { dateRange: DateRangeProps }) => (
   <>

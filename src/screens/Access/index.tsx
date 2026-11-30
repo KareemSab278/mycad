@@ -1,17 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Account } from '../../api';
+import { Account, Site } from '../../api';
 import * as C from '../../components';
-import type { AccountInfo } from '../../types';
-import type { BreakPeriod, Day, RuleType } from './helpers';
-import {
-  isRuleType, ruleTypes
-} from './helpers';
+import { createIdempotencyKey } from '../../helpers/idempotency';
+import type { AccountInfo, BreakPeriod, Day, Rule as SiteAccessRule, RuleType } from '../../types';
+import { Helper as H } from './helpers';
 import { ClosedDatesEditor, InformationEditor, OpeningHoursEditor, StaffChangesEditor } from './RuleEditors';
 import { styles } from './styles';
-
-const emptyBreaks = (): BreakPeriod[] => Array.from({ length: 3 }, () => ({ start: '', end: '' }));
 
 export const Access = () => {
   const { width } = useWindowDimensions();
@@ -28,11 +24,26 @@ export const Access = () => {
   const [staffLevelInput, setStaffLevelInput] = useState('100');
   const [opening, setOpening] = useState('');
   const [closing, setClosing] = useState('');
-  const [breaks, setBreaks] = useState<BreakPeriod[]>(emptyBreaks);
+  const [breaks, setBreaks] = useState<BreakPeriod[]>(H.emptyBreaks);
   const [selectedDays, setSelectedDays] = useState<Day[]>([]);
   const [information, setInformation] = useState('');
   const [datePicker, setDatePicker] = useState<'from' | 'until' | null>(null);
   const [saveNotice, setSaveNotice] = useState(0);
+  const [saveNoticeTitle, setSaveNoticeTitle] = useState('');
+  const [saveNoticeMessage, setSaveNoticeMessage] = useState('');
+  const [rules, setRules] = useState<SiteAccessRule[]>([]);
+  const [loadingRules, setLoadingRules] = useState(false);
+  const [rulesError, setRulesError] = useState('');
+  const [reloadRules, setReloadRules] = useState(0);
+  const [editingRule, setEditingRule] = useState<SiteAccessRule | null>(null);
+  const [loadingRuleId, setLoadingRuleId] = useState('');
+  const [savingRule, setSavingRule] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [deletingRule, setDeletingRule] = useState<SiteAccessRule | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const pendingWrite = useRef<{ fingerprint: string; key: string } | null>(null);
+  const ruleLoadRequest = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -60,8 +71,189 @@ export const Access = () => {
 
   const selectedAccount = accounts.find((account) => account.account_id === selectedAccountId);
 
+  useEffect(() => {
+    if (!selectedAccountId) return;
+
+    const controller = new AbortController();
+    let active = true;
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setLoadingRules(true);
+      setRulesError('');
+      try {
+        const loadedRules = await Site.GetAll(selectedAccountId, controller.signal);
+        if (active) setRules(loadedRules);
+      } catch (error) {
+        if (active) {
+          console.error('Unable to load site access rules:', error);
+          setRulesError('Unable to load site access rules. Please try again.');
+        }
+      } finally {
+        if (active) setLoadingRules(false);
+      }
+    });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [reloadRules, selectedAccountId]);
+
+  const resetForm = () => {
+    ruleLoadRequest.current += 1;
+    setLoadingRuleId('');
+    setRuleType(null);
+    setFromDate(new Date());
+    setUntilDate(new Date());
+    setUntilFurtherNotice(false);
+    setStaffLevel(100);
+    setStaffLevelInput('100');
+    setOpening('');
+    setClosing('');
+    setBreaks(H.emptyBreaks());
+    setSelectedDays([]);
+    setInformation('');
+    setEditingRule(null);
+    setSaveError('');
+    pendingWrite.current = null;
+  };
+
   const setBreak = (index: number, field: keyof BreakPeriod, value: string) => {
     setBreaks((current) => current.map((period, i) => i === index ? { ...period, [field]: value } : period));
+  };
+
+  const loadRuleForEditing = async (rule: SiteAccessRule) => {
+    if (!selectedAccount || loadingRuleId) return;
+    const requestId = ++ruleLoadRequest.current;
+    setLoadingRuleId(String(rule.restriction_id));
+    setSaveError('');
+
+    try {
+      const currentRule = await Site.GetOne(selectedAccount.account_id, rule.restriction_id);
+      if (requestId !== ruleLoadRequest.current) return;
+      const type = H.ruleTypeFromValue(currentRule.rule_type);
+      if (!type) throw new Error('This rule has an unsupported type and cannot be edited.');
+
+      const today = new Date();
+      setEditingRule(currentRule);
+      setRuleType(type);
+      setFromDate(H.dateFromValue(currentRule.on_from_date, today));
+      setUntilDate(H.dateFromValue(currentRule.until_date, today));
+      setUntilFurtherNotice(H.isEnabled(currentRule.ufn));
+      const currentStaffLevel = Number(currentRule.staff_levels ?? 100);
+      setStaffLevel(currentStaffLevel);
+      setStaffLevelInput(String(currentStaffLevel));
+      setOpening(currentRule.opening_time ?? '');
+      setClosing(currentRule.closing_time ?? '');
+      setBreaks([
+        { start: currentRule.break_1_start ?? '', end: currentRule.break_1_end ?? '' },
+        { start: currentRule.break_2_start ?? '', end: currentRule.break_2_end ?? '' },
+        { start: currentRule.break_3_start ?? '', end: currentRule.break_3_end ?? '' },
+      ]);
+      setSelectedDays(H.daysFromRule(currentRule));
+      setInformation(currentRule.notes ?? '');
+      pendingWrite.current = null;
+    } catch (error) {
+      if (requestId === ruleLoadRequest.current) {
+        console.error('Unable to load site access rule for editing:', error);
+        setSaveError(error instanceof Error ? error.message : 'Unable to load this rule. Please try again.');
+      }
+    } finally {
+      if (requestId === ruleLoadRequest.current) setLoadingRuleId('');
+    }
+  };
+
+  const saveRule = async () => {
+    if (!selectedAccount || savingRule) return;
+    const formValues = {
+      ruleType, fromDate, untilDate, untilFurtherNotice, staffLevelInput,
+      opening, closing, breaks, selectedDays, information,
+    };
+    const validationError = H.validateRuleInput(formValues);
+    if (validationError) {
+      setSaveError(validationError);
+      return;
+    }
+    const body = H.buildRuleInput(formValues);
+    if (!body) return;
+
+    const fingerprint = JSON.stringify({
+      account: selectedAccount.account_id,
+      id: editingRule?.restriction_id,
+      version: editingRule?.version,
+      body,
+    });
+    const key = pendingWrite.current?.fingerprint === fingerprint
+      ? pendingWrite.current.key
+      : createIdempotencyKey();
+    pendingWrite.current = { fingerprint, key };
+    setSavingRule(true);
+    setSaveError('');
+
+    try {
+      if (editingRule) {
+        await Site.Update(
+          selectedAccount.account_id,
+          editingRule.restriction_id,
+          editingRule.version,
+          body,
+          key,
+        );
+      } else {
+        await Site.Create(selectedAccount.account_id, body, key);
+      }
+      pendingWrite.current = null;
+      resetForm();
+      setReloadRules((count) => count + 1);
+      setSaveNoticeTitle('Rule saved');
+      setSaveNoticeMessage('Your rule has been sent to our team for review.');
+      setSaveNotice((count) => count + 1);
+    } catch (error) {
+      console.error('Unable to save site access rule:', error);
+      setSaveError(error instanceof Error
+        ? error.message
+        : 'We could not confirm the save. Retry without changing the rule details.');
+    } finally {
+      setSavingRule(false);
+    }
+  };
+
+  const deleteRule = async () => {
+    if (!selectedAccount || !deletingRule || deleting) return;
+    const fingerprint = JSON.stringify({
+      account: selectedAccount.account_id,
+      id: deletingRule.restriction_id,
+      version: deletingRule.version,
+      delete: true,
+    });
+    const key = pendingWrite.current?.fingerprint === fingerprint
+      ? pendingWrite.current.key
+      : createIdempotencyKey();
+    pendingWrite.current = { fingerprint, key };
+    setDeleting(true);
+    setDeleteError('');
+
+    try {
+      await Site.Delete(
+        selectedAccount.account_id,
+        deletingRule.restriction_id,
+        deletingRule.version,
+        key,
+      );
+      pendingWrite.current = null;
+      setDeletingRule(null);
+      setReloadRules((count) => count + 1);
+      setSaveNoticeTitle('Rule deleted');
+      setSaveNoticeMessage('The rule has been removed from this account.');
+      setSaveNotice((count) => count + 1);
+    } catch (error) {
+      console.error('Unable to delete site access rule:', error);
+      setDeleteError(error instanceof Error
+        ? error.message
+        : 'We could not confirm the deletion. Retry to safely check whether it was received.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const dateRange = {
@@ -93,8 +285,15 @@ export const Access = () => {
                     }))}
                     value={selectedAccountId}
                     onValueChange={(accountId) => {
+                      if (savingRule || deleting) return;
                       setSelectedAccountId(accountId);
-                      setRuleType(null);
+                      resetForm();
+                      setRules([]);
+                      setRulesError('');
+                      setLoadingRules(true);
+                      setLoadingRuleId('');
+                      setDeletingRule(null);
+                      pendingWrite.current = null;
                       setSaveNotice(0);
                     }}
                   />
@@ -120,16 +319,70 @@ export const Access = () => {
         <C.Box title="2. Site Access Rules" description="Configure site access rules for the selected account.">
           <C.Typography text="Keep your site access information up to date so our operators know when they can visit." />
 
-          {selectedAccount && ruleTypes.length > 0 &&
-            <C.Selector
-              label="Select A Rule Type"
-              placeholder="None Selected"
-              options={ruleTypes.map((option) => ({ label: option, value: option }))}
-              value={ruleType ?? 'Select a rule type'}
-              onValueChange={(value) => {
-                if (isRuleType(value)) { setRuleType(value); setSaveNotice(0); }
-              }}
-            />}
+          {selectedAccount && (
+            <>
+              {loadingRules ? <C.Loader /> : null}
+              {rulesError ? (
+                <>
+                  <C.Alert tone="error" title="Rules unavailable" message={rulesError} />
+                  <C.Buttons.Secondary
+                    label="Retry loading rules"
+                    onPress={() => setReloadRules((count) => count + 1)}
+                  />
+                </>
+              ) : null}
+              {!loadingRules && !rulesError && rules.length === 0 ? (
+                <C.Typography text="No site access rules have been added for this account." variant="caption" />
+              ) : null}
+              {!rulesError && rules.map((rule) => {
+                const type = H.ruleTypeFromValue(rule.rule_type);
+                return (
+                  <View key={String(rule.restriction_id)} style={styles.rule}>
+                    <C.Typography
+                      text={`${type ?? 'Site access'} · ${rule.approved ? 'Approved' : 'Awaiting approval'}`}
+                      style={styles.sectionTitle}
+                    />
+                    <C.Typography
+                      text={type ? H.displayRuleSummary(rule, type) : 'This rule type is not supported by this app.'}
+                      variant="caption"
+                    />
+                    <View style={styles.buttons}>
+                      <C.Buttons.Secondary
+                        label={loadingRuleId === String(rule.restriction_id) ? 'Loading...' : 'Edit'}
+                        isDisabled={Boolean(loadingRuleId) || savingRule || deleting}
+                        onPress={() => { void loadRuleForEditing(rule); }}
+                      />
+                      <C.Buttons.Danger
+                        label="Delete"
+                        isDisabled={Boolean(loadingRuleId) || savingRule || deleting}
+                        onPress={() => {
+                          setDeletingRule(rule);
+                          setDeleteError('');
+                          pendingWrite.current = null;
+                        }}
+                      />
+                    </View>
+                  </View>
+                );
+              })}
+
+              {H.ruleTypes.length > 0 && (
+                <C.Selector
+                  label="Select A Rule Type"
+                  placeholder="None Selected"
+                  options={H.ruleTypes.map((option) => ({ label: option, value: option }))}
+                  value={ruleType ?? ''}
+                  onValueChange={(value) => {
+                    if (H.isRuleType(value)) {
+                      resetForm();
+                      setRuleType(value);
+                      setSaveNotice(0);
+                    }
+                  }}
+                />
+              )}
+            </>
+          )}
         </C.Box>
 
 
@@ -180,9 +433,22 @@ export const Access = () => {
 
           {selectedAccount && ruleType !== null && (
             <View style={styles.buttons}>
-              <C.Buttons.Primary label="Save" onPress={() => setSaveNotice((count) => count + 1)} />
+              <C.Buttons.Primary
+                label={savingRule ? 'Saving...' : editingRule ? 'Save Changes' : 'Create Rule'}
+                isDisabled={savingRule || deleting}
+                onPress={() => { void saveRule(); }}
+              />
+              {editingRule ? (
+                <C.Buttons.Secondary
+                  label="Cancel"
+                  isDisabled={savingRule}
+                  onPress={resetForm}
+                />
+              ) : null}
             </View>
           )}
+
+          {saveError ? <C.Alert tone="error" title="Unable to save rule" message={saveError} /> : null}
 
         </C.Box>
 
@@ -206,8 +472,56 @@ export const Access = () => {
       </C.Modal>
 
       {saveNotice > 0 && (
-        <C.Alert key={saveNotice} tone="info" title="Saving is not available yet." message="This rule has not been sent." />
+        <C.Alert
+          key={saveNotice}
+          tone="success"
+          title={saveNoticeTitle}
+          message={saveNoticeMessage}
+        />
       )}
+
+      <C.Dialog
+        visible={deletingRule !== null}
+        onClose={() => {
+          if (!deleting) {
+            setDeletingRule(null);
+            setDeleteError('');
+            pendingWrite.current = null;
+          }
+        }}
+        canClose={!deleting}
+        title="Delete this site access rule?"
+        description="This rule will be removed from the account."
+      >
+        {deleteError ? <C.Alert tone="error" title="Unable to delete rule" message={deleteError} /> : null}
+        {deleteError ? (
+          <C.Buttons.Secondary
+            label="Refresh rules"
+            onPress={() => {
+              setDeletingRule(null);
+              setDeleteError('');
+              pendingWrite.current = null;
+              setReloadRules((count) => count + 1);
+            }}
+          />
+        ) : null}
+        <View style={styles.buttons}>
+          <C.Buttons.Secondary
+            label="Cancel"
+            isDisabled={deleting}
+            onPress={() => {
+              setDeletingRule(null);
+              setDeleteError('');
+              pendingWrite.current = null;
+            }}
+          />
+          <C.Buttons.Danger
+            label={deleting ? 'Deleting...' : 'Delete'}
+            isDisabled={deleting}
+            onPress={() => { void deleteRule(); }}
+          />
+        </View>
+      </C.Dialog>
 
     </SafeAreaView>
   );

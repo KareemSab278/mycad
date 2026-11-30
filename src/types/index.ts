@@ -1,4 +1,5 @@
 export * from './account';
+export * from './access';
 export * from './invoices';
 export * from './machines';
 export * from './orders';

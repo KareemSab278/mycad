@@ -2,11 +2,11 @@ import { View } from 'react-native';
 import * as C from '../../../components';
 import { useTheme } from '../../../hooks/use-theme';
 import { styles } from './styles';
-import type { InformationProps } from './types';
+import type { InformationProps } from '../../../types';
 
 export const OperatorInformation = ({
   information, onInformationChange, isInformationRule = false,
-}: InformationProps & { isInformationRule?: boolean }) => {
+}: InformationProps) => {
   const theme = useTheme();
   const label = isInformationRule ? 'Information for Operators' : 'Additional Information';
 

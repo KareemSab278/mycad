@@ -1,9 +1,9 @@
 import { Pressable, View } from 'react-native';
 import * as C from '../../../components';
 import { useTheme } from '../../../hooks/use-theme';
-import { formatDate } from '../helpers';
+import type { DateRangeProps } from '../../../types';
+import { Helper as H } from '../helpers';
 import { styles } from './styles';
-import type { DateRangeProps } from './types';
 
 export const DateRange = ({
   fromDate, untilDate, untilFurtherNotice, onDatePicker, onUntilFurtherNoticeChange, wide,
@@ -14,11 +14,11 @@ export const DateRange = ({
       <C.Typography text={label} variant="caption" />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${formatDate(value)}`}
+        accessibilityLabel={`${label}: ${H.formatDate(value)}`}
         onPress={() => onDatePicker(picker)}
         style={[styles.dateButton, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}
       >
-        <C.Typography text={formatDate(value)} style={styles.description} />
+        <C.Typography text={H.formatDate(value)} style={styles.description} />
       </Pressable>
     </View>
   );

@@ -4,15 +4,7 @@ import { useTheme } from '../../../hooks/use-theme';
 import { DateRange } from './DateRange';
 import { OperatorInformation } from './OperatorInformation';
 import { styles } from './styles';
-import type { DateRangeProps, InformationProps } from './types';
-
-type StaffChangesEditorProps = InformationProps & {
-  dateRange: DateRangeProps;
-  staffLevel: number;
-  staffLevelInput: string;
-  onStaffLevelInputChange: (value: string) => void;
-  onStaffLevelChange: (value: number) => void;
-};
+import type { StaffChangesEditorProps } from '../../../types';
 
 export const StaffChangesEditor = ({
   dateRange, staffLevel, staffLevelInput, onStaffLevelInputChange, onStaffLevelChange, ...information
