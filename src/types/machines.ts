@@ -23,10 +23,9 @@ export type MachineStatus = 'Online' | 'Service pending' | 'Issue reported' | 'L
 
 export type MachineMaintenance = {
   machine_id: string;
-  location: string;
-  date: string;
-  time: string;
-  site: string;
+  date: string | null;
+  site: string | null;
+  description: string | null;
 };
 
 export type MachineMaintenanceResponse = {
@@ -35,10 +34,9 @@ export type MachineMaintenanceResponse = {
 
 export type AccountMaintenanceRecord = {
   machine_id: string;
-  location: string;
   date: string | null;
-  time: string | null;
   site: string | null;
+  description: string | null;
 };
 
 export type AccountMaintenanceResponse = {

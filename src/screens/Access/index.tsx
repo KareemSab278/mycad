@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Account, Site } from '../../api';
 import * as C from '../../components';
 import { createIdempotencyKey } from '../../helpers/idempotency';
-import type { AccountInfo, BreakPeriod, Day, Rule as SiteAccessRule, RuleType } from '../../types';
+import type { AccountInfo, BreakPeriod, Day, RuleType, Rule as SiteAccessRule } from '../../types';
+import { SiteAccessRules } from './Components';
 import { Helper as H } from './helpers';
 import { ClosedDatesEditor, InformationEditor, OpeningHoursEditor, StaffChangesEditor } from './RuleEditors';
 import { styles } from './styles';
@@ -267,7 +268,7 @@ export const Access = () => {
       <C.Container style={styles.page} keyboardShouldPersistTaps="handled">
         <C.Typography text="Site Settings" variant="heading" />
 
-        <C.Box title={'1. ' + (accounts.length > 1 ? 'Your accounts' : 'Your account')}>
+        <C.Box title={`Selected Site: ${selectedAccount ? selectedAccount.company_name : 'None'}`}>
           {accountError ? (
             <C.Alert tone="error" title="Accounts unavailable" message={accountError} />
           ) : loadingAccounts ? (
@@ -298,7 +299,6 @@ export const Access = () => {
                     }}
                   />
                 ) : null}
-                <C.Typography text={`${selectedAccount.account_id} - ${selectedAccount.company_name}`} variant="title" />
                 <C.Typography
                   text={[
                     selectedAccount.address1.trim(),
@@ -316,78 +316,49 @@ export const Access = () => {
           )}
         </C.Box>
 
-        <C.Box title="2. Site Access Rules" description="Configure site access rules for the selected account.">
-          <C.Typography text="Keep your site access information up to date so our operators know when they can visit." />
+        <C.Box title={'Current Rules'}>
 
           {selectedAccount && (
-            <>
-              {loadingRules ? <C.Loader /> : null}
-              {rulesError ? (
-                <>
-                  <C.Alert tone="error" title="Rules unavailable" message={rulesError} />
-                  <C.Buttons.Secondary
-                    label="Retry loading rules"
-                    onPress={() => setReloadRules((count) => count + 1)}
-                  />
-                </>
-              ) : null}
-              {!loadingRules && !rulesError && rules.length === 0 ? (
-                <C.Typography text="No site access rules have been added for this account." variant="caption" />
-              ) : null}
-              {!rulesError && rules.map((rule) => {
-                const type = H.ruleTypeFromValue(rule.rule_type);
-                return (
-                  <View key={String(rule.restriction_id)} style={styles.rule}>
-                    <C.Typography
-                      text={`${type ?? 'Site access'} · ${rule.approved ? 'Approved' : 'Awaiting approval'}`}
-                      style={styles.sectionTitle}
-                    />
-                    <C.Typography
-                      text={type ? H.displayRuleSummary(rule, type) : 'This rule type is not supported by this app.'}
-                      variant="caption"
-                    />
-                    <View style={styles.buttons}>
-                      <C.Buttons.Secondary
-                        label={loadingRuleId === String(rule.restriction_id) ? 'Loading...' : 'Edit'}
-                        isDisabled={Boolean(loadingRuleId) || savingRule || deleting}
-                        onPress={() => { void loadRuleForEditing(rule); }}
-                      />
-                      <C.Buttons.Danger
-                        label="Delete"
-                        isDisabled={Boolean(loadingRuleId) || savingRule || deleting}
-                        onPress={() => {
-                          setDeletingRule(rule);
-                          setDeleteError('');
-                          pendingWrite.current = null;
-                        }}
-                      />
-                    </View>
-                  </View>
-                );
-              })}
-
-              {H.ruleTypes.length > 0 && (
-                <C.Selector
-                  label="Select A Rule Type"
-                  placeholder="None Selected"
-                  options={H.ruleTypes.map((option) => ({ label: option, value: option }))}
-                  value={ruleType ?? ''}
-                  onValueChange={(value) => {
-                    if (H.isRuleType(value)) {
-                      resetForm();
-                      setRuleType(value);
-                      setSaveNotice(0);
-                    }
-                  }}
-                />
-              )}
-            </>
+            <SiteAccessRules
+              rules={rules}
+              loading={loadingRules}
+              error={rulesError}
+              loadingRuleId={loadingRuleId}
+              saving={savingRule}
+              deleting={deleting}
+              onRetry={() => setReloadRules((count) => count + 1)}
+              onEdit={(rule) => { void loadRuleForEditing(rule); }}
+              onDelete={(rule) => {
+                setDeletingRule(rule);
+                setDeleteError('');
+                pendingWrite.current = null;
+              }}
+            />
           )}
         </C.Box>
 
+        <C.Box
+          title={selectedAccount ? 'Edit Access Rules' : 'Select a site to edit access rules'}
+          description={`Keep access rules for ${selectedAccount ? selectedAccount.company_name  : 'selected sites'} up to date so our operators know when they can visit.`}
+        >
+          {selectedAccount && (
+            H.ruleTypes.length > 0 && (
+              <C.Selector
+                label="Select A Rule Type"
+                placeholder="None Selected"
+                options={H.ruleTypes.map((option) => ({ label: option, value: option }))}
+                value={ruleType ?? ''}
+                onValueChange={(value) => {
+                  if (H.isRuleType(value)) {
+                    resetForm();
+                    setRuleType(value);
+                    setSaveNotice(0);
+                  }
+                }}
+              />
+            )
+          )}
 
-
-        <C.Box title="3. Rule Details">
           {!selectedAccount && (
             <C.Typography text="Select an account to configure site access rules." />
           )}

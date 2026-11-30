@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Account } from '../../../api';
 import * as C from '../../../components';
 import { useTheme } from '../../../hooks/use-theme';
@@ -97,22 +97,28 @@ export const AccountMaintenanceCard = ({
       ) : currentResult.maintenanceRecords.length === 0 ? (
         <C.Typography text="No maintenance history is available for this account." variant="caption" />
       ) : (
-        currentResult.maintenanceRecords.map((item) => (
-          <View
-            key={item.machine_id}
-            style={[styles.requestRow, { borderColor: theme.border }]}
-          >
-            <C.Typography text={`Machine ${item.machine_id}`} variant="title" />
-            <C.Typography
-              text={[item.site, item.location].filter(Boolean).join(' · ') || 'Location unavailable'}
-              variant="body"
-            />
-            <C.Typography
-              text={[item.date, item.time].filter(Boolean).join(' · ') || 'Date unavailable'}
-              variant="caption"
-            />
-          </View>
-        ))
+        <ScrollView
+          nestedScrollEnabled
+          style={styles.maintenanceHistoryScroll}
+          contentContainerStyle={styles.serviceHistoryContent}
+        >
+          {currentResult.maintenanceRecords.map((item) => (
+            <View
+              key={item.machine_id}
+              style={[styles.requestRow, { borderColor: theme.border }]}
+            >
+              <C.Typography text={`${item.machine_id} - ${item.site || 'Site unavailable'}`} variant="title" />
+              <C.Typography
+                text={item.description || 'No description available'}
+                variant="body"
+              />
+              <C.Typography
+                text={item.date ? `${item.date.slice(0, 4)}-${item.date.slice(4, 6)}-${item.date.slice(6, 8)}` : 'Date unavailable'}
+                variant="caption"
+              />
+            </View>
+          ))}
+        </ScrollView>
       )}
     </C.Box>
   );

@@ -30,14 +30,12 @@ const GetInfo = (account: string, signal?: AbortSignal) =>
 
 // Returns up to 100 recent order documents for an account; see types/orders.ts for the shape.
 const GetDeliverySchedule = async (account: string, signal?: AbortSignal) => {
-    return await Api.Get<DeliveryScheduleResponse>(`${accountPath(account)}/delivery-schedule`, { signal });
-  };
+  return await Api.Get<DeliveryScheduleResponse>(`${accountPath(account)}/delivery-schedule`, { signal });
+};
 
 // Requires an account code and returns its latest maintenance row per machine; see types/machines.ts.
 const GetMaintenance = (account: string, signal?: AbortSignal) =>
-  withApiLogging('Account.GetMaintenance', () =>
-    Api.Get<AccountMaintenanceResponse>(`${accountPath(account)}/maintenance`, { signal }),
-  );
+  Api.Get<AccountMaintenanceResponse>(`${accountPath(account)}/maintenance`, { signal });
 
 export const Account = {
   GetAll,

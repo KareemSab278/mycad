@@ -27,6 +27,5 @@ export const styles = StyleSheet.create({
   saveButton: { backgroundColor: '#16bdb3', flexGrow: 0, paddingHorizontal: 24 },
   cancelButton: { flexGrow: 0, paddingHorizontal: 24 },
   message: { borderRadius: 8, padding: 12 },
-  rule: { borderTopWidth: 1, gap: 4, paddingTop: 12 },
   modal: { gap: 16 },
 });

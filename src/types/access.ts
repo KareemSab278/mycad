@@ -1,3 +1,5 @@
+import type { Rule as SiteAccessRule } from './site';
+
 export const accessRuleTypes = ['Closed Dates', 'Staff Changes', 'Opening Hours', 'Information'] as const;
 export type RuleType = (typeof accessRuleTypes)[number];
 
@@ -52,4 +54,16 @@ export type OpeningHoursEditorProps = InformationProps & {
   onClosingChange: (value: string) => void;
   onBreakChange: (index: number, field: keyof BreakPeriod, value: string) => void;
   onDayChange: (day: Day, checked: boolean) => void;
+};
+
+export type SiteAccessRulesProps = {
+  rules: SiteAccessRule[];
+  loading: boolean;
+  error: string;
+  loadingRuleId: string;
+  saving: boolean;
+  deleting: boolean;
+  onRetry: () => void;
+  onEdit: (rule: SiteAccessRule) => void;
+  onDelete: (rule: SiteAccessRule) => void;
 };

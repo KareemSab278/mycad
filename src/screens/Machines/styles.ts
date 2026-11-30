@@ -79,6 +79,10 @@ export const styles = StyleSheet.create({
     flexGrow: 0,
     maxHeight: '85%',
   },
+  maintenanceHistoryScroll: {
+    flexGrow: 0,
+    maxHeight: 280,
+  },
   serviceHistoryContent: {
     gap: 8,
   },
