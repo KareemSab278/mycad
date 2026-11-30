@@ -17,6 +17,7 @@ export type Machine = {
   model_code: string;
   location: string;
   root_model: number | string;
+  active_service_call: boolean; // 0 or 1
 };
 
 export type MachineStatus = 'Online' | 'Service pending' | 'Issue reported' | 'Last serviced';

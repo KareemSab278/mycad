@@ -289,6 +289,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
                     <MachineDetailsCard
                       entry={activeMachine}
                       onRequest={openRequest}
+                      hasActiveServiceCall={Boolean(activeMachine.machine.active_service_call)}
                     />
                   </Link>
                   <ServiceRequestsCard

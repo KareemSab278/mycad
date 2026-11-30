@@ -30,6 +30,9 @@ const createStyles = (colors: TextColors) =>
       color: colors.button,
       fontSize: 12,
     },
+    squint: {
+      fontSize: 10,
+    },
   });
 
 export const lightStyles = createStyles(Colors.light);

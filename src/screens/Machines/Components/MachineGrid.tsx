@@ -17,9 +17,10 @@ type MachineTileProps = {
   imageBaseUrl?: string;
   isSelected: boolean;
   onPress: () => void;
+  hasActiveServiceCall: boolean;
 };
 
-const MachineTile = ({ entry, imageBaseUrl, isSelected, onPress }: MachineTileProps) => {
+const MachineTile = ({ entry, imageBaseUrl, isSelected, onPress, hasActiveServiceCall }: MachineTileProps) => {
   const theme = useTheme();
   const [imageSource, setImageSource] = useState(
     imageBaseUrl
@@ -32,14 +33,14 @@ const MachineTile = ({ entry, imageBaseUrl, isSelected, onPress }: MachineTilePr
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${machineName}, ${location}`}
+      accessibilityLabel={`${machineName}, ${location}${hasActiveServiceCall ? ', active service call' : ''}`}
       accessibilityState={{ selected: isSelected }}
       onPress={onPress}
       style={[
         styles.machineTile,
         {
           backgroundColor: theme.backgroundElement,
-          borderColor: isSelected ? theme.button : theme.border,
+          borderColor: hasActiveServiceCall ? theme.buttonDanger : theme.border
         },
       ]}
     >
@@ -118,6 +119,7 @@ export const MachineGrid = ({
                 imageBaseUrl={imageBaseUrl}
                 isSelected={selectedMachineKey === getMachineKey(entry)}
                 onPress={() => onMachinePress(entry)}
+                hasActiveServiceCall={Boolean(entry.machine.active_service_call)}
               />
             );
           })}

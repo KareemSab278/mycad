@@ -4,7 +4,7 @@ import { useColorScheme } from '../../hooks/use-color-scheme';
 import { darkStyles, lightStyles } from './style';
 
 interface TypographyProps {
-  variant?: 'caption' | 'body' | 'title' | 'heading' | 'link';
+  variant?: 'caption' | 'body' | 'title' | 'heading' | 'link' | 'squint';
   text: string;
   style?: CSSProperties;
 }

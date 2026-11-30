@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { Image, View } from 'react-native';
 import * as C from '../../../components';
 import { styles } from '../styles';
-import { getMachineKey, type AccountMachine, type RequestType } from './types';
 import { ServiceHistoryModal } from './ServiceHistoryModal';
+import { getMachineKey, type AccountMachine, type RequestType } from './types';
 
 type Props = {
   entry: AccountMachine;
   onRequest: (type: RequestType, machineKey: string) => void;
+  hasActiveServiceCall: boolean;
 };
-export const MachineDetailsCard = ({ entry, onRequest }: Props) => {
+export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: Props) => {
   const imageBaseUrl = process.env.EXPO_PUBLIC_MACHINE_IMAGE_URL?.replace(/\/+$/, '');
   const [actionsModalOpen, setActionsModalOpen] = useState(false);
   const imageSource = imageBaseUrl
@@ -33,6 +34,9 @@ export const MachineDetailsCard = ({ entry, onRequest }: Props) => {
           <View style={styles.machineHeading}>
             <View style={{ ...styles.headingText, paddingLeft: 20 }}>
               <C.Typography text={`Machine ${entry.machine.machine_id}`} variant="title" />
+              {hasActiveServiceCall && (
+                <C.Typography text="Service call active" variant="squint" style={{ color: 'red' }} />
+              )}
               <C.Typography text={`Model: ${entry.machine.model_code}`} variant="caption" />
               <C.Typography text={`${entry.account.company_name.trim()}`} variant="caption" />
               <C.Typography text={`${entry.machine.location.trim()}`} variant="caption" />
