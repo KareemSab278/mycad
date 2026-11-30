@@ -5,7 +5,7 @@ import type {
   ServiceHistoryFilters,
   ServiceHistoryResponse,
 } from '../types';
-import { Api, withApiLogging } from './apiMethods';
+import { Api } from './apiMethods';
 import { accountPath, serviceHistoryQuery } from './paths';
 
 const GetAll = (signal?: AbortSignal) => Api.Get<AccountInfo[]>('/accounts', { signal });
@@ -15,14 +15,13 @@ const GetAllServiceRequests = (
   account: string,
   filters: Omit<ServiceHistoryFilters, 'account'> = {},
   signal?: AbortSignal,
-) => withApiLogging('Account.GetAllServiceRequests', () =>
+) => 
   Api.Get<ServiceHistoryResponse>(
     `/service-requests${serviceHistoryQuery({
       account,
       status: filters.status,
     })}`,
     { signal },
-  ),
 );
 
 const GetInfo = (account: string, signal?: AbortSignal) =>

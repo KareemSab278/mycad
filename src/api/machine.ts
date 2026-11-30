@@ -11,7 +11,7 @@ import type {
   ServiceHistoryFilters,
   ServiceHistoryResponse,
 } from '../types';
-import { Api, withApiLogging } from './apiMethods';
+import { Api } from './apiMethods';
 import { accountCode, accountPath, machineId, serviceHistoryQuery } from './paths';
 
 const GetAll = (account: string, after?: string, signal?: AbortSignal) => {
@@ -42,10 +42,7 @@ const GetAllForAccounts = async (accounts: AccountInfo[], signal?: AbortSignal):
 
 // Requires a machine ID and returns its maintenance history; see types/machines.ts for the shape.
 const GetMaintenance = (machine: Scalar, signal?: AbortSignal) =>
-  withApiLogging('Machine.GetMaintenance', () =>
-    Api.Get<MachineMaintenanceResponse>(`/machines/${machineId(machine)}/maintenance`, { signal }),
-  );
-
+  Api.Get<MachineMaintenanceResponse>(`/machines/${machineId(machine)}/maintenance`, { signal });
 const SubmitServiceRequest = (
   body: MachineServiceRequestInput | MachineRefundRequestInput,
   key: string,
@@ -58,12 +55,10 @@ const SubmitServiceRequest = (
     ? { ...requestFields, phone: phone.trim() }
     : requestFields;
 
-  return withApiLogging('Machine.SubmitServiceRequest', () =>
-    Api.Post<MachineServiceRequestResponse>(
-      `/machines/${machineId(body.machine_id)}/service-requests`,
-      requestBody,
-      { key, signal },
-    ),
+  return Api.Post<MachineServiceRequestResponse>(
+    `/machines/${machineId(body.machine_id)}/service-requests`,
+    requestBody,
+    { key, signal },
   );
 };
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import * as C from '../../../components';
 import { useTheme } from '../../../hooks/use-theme';
 import { styles } from '../styles';
@@ -66,7 +67,13 @@ export const MachineRequestModal = ({
           if (!submitting) onClose();
         }}
       >
-        <View style={styles.modalContent}>
+        <KeyboardAwareScrollView
+          bottomOffset={24}
+          keyboardShouldPersistTaps="handled"
+          mode="layout"
+          style={{ flexShrink: 1, maxHeight: '100%' }}
+          contentContainerStyle={styles.modalContent}
+        >
           <C.Typography text={requestType === 'Refund' ? 'Request a purchase refund' : `Request ${requestType.toLowerCase()}`} variant="title" />
           {requestMachine ? (
             <C.Typography
@@ -167,7 +174,7 @@ export const MachineRequestModal = ({
             onPress={onClose}
             isDisabled={submitting}
           />
-        </View>
+        </KeyboardAwareScrollView>
       </C.Modal>
       <C.Modal
         visible={visible && datePickerVisible}

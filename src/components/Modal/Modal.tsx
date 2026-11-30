@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ModalProps as NativeModalProps, StyleProp, ViewStyle } from 'react-native';
 import { KeyboardAvoidingView, Modal as NativeModal, Platform, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/use-theme';
 import { styles } from './style';
 
@@ -23,6 +24,7 @@ export const Modal = ({
   contentStyle,
 }: ModalProps) => {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <NativeModal
@@ -36,7 +38,16 @@ export const Modal = ({
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={[styles.backdrop, { backgroundColor: theme.overlay }]}>
+        <View
+          style={[
+            styles.backdrop,
+            {
+              backgroundColor: theme.overlay,
+              paddingBottom: Math.max(insets.bottom, 24),
+              paddingTop: Math.max(insets.top, 24),
+            },
+          ]}
+        >
           {canClose && (
             // the backdrop pressable allows closing the modal when tapping outside the content.
             <Pressable

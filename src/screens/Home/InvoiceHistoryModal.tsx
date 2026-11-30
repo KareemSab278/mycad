@@ -37,7 +37,11 @@ export const InvoiceHistoryModal = ({ visible, onClose }: InvoiceHistoryModalPro
           Unable to open the invoice link. Please try again.
         </Text>
       )}
-      <ScrollView >
+      <ScrollView
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
+      >
         {fakeInvoices.map((invoice) => (
           <View key={invoice.number} style={[styles.invoice, { borderColor: theme.border }]}>
             <View style={styles.heading}>

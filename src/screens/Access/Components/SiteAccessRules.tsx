@@ -29,7 +29,7 @@ export const SiteAccessRules = ({
         {!error && rules.map((rule) => {
             const type = H.ruleTypeFromValue(rule.rule_type);
             return (
-                <View style={styles.section}>
+                <View style={styles.section} key={String(rule.restriction_id)}>
                     <View key={String(rule.restriction_id)}>
 
                         <C.Typography

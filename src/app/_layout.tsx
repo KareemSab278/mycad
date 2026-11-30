@@ -2,9 +2,10 @@ import '../global.css';
 
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
-import { ActivityIndicator, Modal, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertProvider } from '../components/Alert/Alert';
 import { AuthProvider, useAuth } from '../hooks/auth-context';
 import { ColorSchemeProvider } from '../hooks/color-scheme-context';
@@ -13,6 +14,7 @@ import { SignIn } from '../screens/SignIn';
 
 const ReauthenticationModal = () => {
   const { reauthenticationRequired, setReauthenticationRequired } = useAuth();
+  const insets = useSafeAreaInsets();
 
   return (
     <Modal
@@ -21,21 +23,28 @@ const ReauthenticationModal = () => {
       animationType="fade"
       onRequestClose={() => undefined}
     >
-      <View
-        style={{
-          flex: 1,
-          justifyContent: 'center',
-          padding: 20,
-          backgroundColor: 'rgba(0, 0, 0, 0.65)',
-        }}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        {reauthenticationRequired ? (
-          <SignIn
-            reauthentication
-            onSignedIn={() => setReauthenticationRequired(false)}
-          />
-        ) : null}
-      </View>
+        <View
+          style={{
+            flex: 1,
+            justifyContent: 'center',
+            paddingBottom: Math.max(insets.bottom, 20),
+            paddingHorizontal: 20,
+            paddingTop: Math.max(insets.top, 20),
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+          }}
+        >
+          {reauthenticationRequired ? (
+            <SignIn
+              reauthentication
+              onSignedIn={() => setReauthenticationRequired(false)}
+            />
+          ) : null}
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

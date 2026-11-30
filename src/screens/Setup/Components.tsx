@@ -1,4 +1,5 @@
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import * as C from '../../components';
 import type { SetupProfile } from '../../types';
 
@@ -136,7 +137,9 @@ export const SetupStepModal = ({
             variant="caption"
           />
 
-          <ScrollView
+          <KeyboardAwareScrollView
+            bottomOffset={24}
+            mode="layout"
             style={{ flex: 1, minHeight: 0 }}
             contentContainerStyle={{ gap: 16, paddingBottom: 4 }}
             keyboardShouldPersistTaps="handled"
@@ -299,7 +302,7 @@ export const SetupStepModal = ({
                 ))}
               </>
             )}
-          </ScrollView>
+          </KeyboardAwareScrollView>
 
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {step > 0 && <C.Buttons.Ghost label="Back" onPress={onBack} />}
