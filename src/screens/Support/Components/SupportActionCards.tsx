@@ -19,7 +19,7 @@ export const SupportActionCards = ({ onShowInvoices, onAskForHelp }: Props) => (
     <C.Card>
       <View style={styles.cardContent}>
         <C.Typography text="Ask for help" variant="title" />
-        <C.Typography text="Have a question or issue? Send us the details." variant="body" />
+        <C.Typography text="Choose an account and machine, then send us the issue details." variant="body" />
         <C.Buttons.Danger label="Ask for help" onPress={onAskForHelp} />
       </View>
     </C.Card>

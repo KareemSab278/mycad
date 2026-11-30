@@ -61,14 +61,12 @@ export type ServiceHistoryRecord = {
   closed_date: string;
   closed_time: string;
   status: 'Complete' | 'Pending' | 'Cancelled';
-  call_type: string;
   summary: string;
   description: string;
 };
 
 export type ServiceHistoryResponse = {
   service_requests: ServiceHistoryRecord[];
-  next_before: string | null;
 };
 
 export type MachineRecord = Machine & Required<Pick<
@@ -76,30 +74,45 @@ export type MachineRecord = Machine & Required<Pick<
   'machine_id' | 'account' | 'model_code' | 'arrangement' | 'status' | 'nextDelivery' | 'lastServiced'
 >>;
 
-export type ServiceRequest = {
-  id: string;
-  machineId: string;
-  type: 'Maintenance' | 'Support' | 'Refund';
+export type ServiceRequestType = 'Maintenance' | 'Support' | 'Refund';
+
+export type MachineServiceRequestTarget = {
+  account_id: string;
+  site: string;
+  machine_id: string;
+};
+
+export type MachineServiceRequestInput = MachineServiceRequestTarget & (
+  | {
+    type: 'Maintenance';
+    phone?: string;
+    summary: string;
+    description: string;
+  }
+  | {
+    type: 'Support';
+    phone?: string;
+    summary: string;
+    description: string;
+  }
+);
+
+export type MachineRefundRequestInput = MachineServiceRequestTarget & {
+  type: 'Refund';
+  phone?: string;
   summary: string;
-  status: 'In review' | 'Scheduled' | 'Resolved';
-  date: string;
-};
-
-// still experiemtnal - do not know what the data key vals look like
-export type SiteServiceRequest = ServiceRequest & {
-  accountId: string;
-  siteId: string;
-};
-
-export type MachineServiceRequestInput = {
-  summary: string;
-};
-
-export type MachineRefundRequestInput = {
+  description: string;
   reason: string;
   purchase_date: string;
   transaction_id?: string;
   additional_details?: string;
+};
+
+export type MachineServiceRequestResponse = {
+  machine_id: string;
+  account_id: string;
+  type: ServiceRequestType;
+  summary: string;
 };
 
 export type LinkedMachine = {

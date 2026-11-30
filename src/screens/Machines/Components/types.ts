@@ -1,6 +1,6 @@
-import type { LinkedMachine, ServiceRequest } from '../../../types';
+import type { LinkedMachine, ServiceRequestType } from '../../../types';
 
-export type RequestType = ServiceRequest['type'];
+export type RequestType = ServiceRequestType;
 export type AccountMachine = LinkedMachine;
 
 export const getMachineKey = ({ account, machine }: AccountMachine) =>

@@ -10,7 +10,7 @@ import { accountPath, serviceHistoryQuery } from './paths';
 
 const GetAll = (signal?: AbortSignal) => Api.Get<AccountInfo[]>('/accounts', { signal });
 
-// Loads one page of an account's service-call history; the client does not follow next_before.
+// Loads all recent service calls for one account; the API limits results to the last three months.
 const GetAllServiceRequests = (
   account: string,
   filters: Omit<ServiceHistoryFilters, 'account'> = {},

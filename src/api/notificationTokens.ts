@@ -1,18 +1,12 @@
 import { Api } from './apiMethods';
 import { User } from './user';
+import { createIdempotencyKey } from '../helpers/idempotency';
 // james needs to build this endpiont in the backend for me ltr
 
 export type RegisterNotificationTokenResponse = {
   success: boolean;
   error?: string;
 };
-
-const createIdempotencyKey = () =>
-  Array.from({ length: 4 }, () =>
-    Math.floor(Math.random() * 0x100000000)
-      .toString(16)
-      .padStart(8, '0'),
-  ).join('');
 
 const Register = async (
   expoPushToken: string,

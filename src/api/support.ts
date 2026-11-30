@@ -1,5 +1,5 @@
 
-import type { Saved, Scalar, SiteServiceRequest } from '../types';
+import type { Saved, Scalar } from '../types';
 import { Api } from './apiMethods';
 import { recordId } from './paths';
 
@@ -14,10 +14,4 @@ const SubmitInvoiceQuery = (
   { key, signal },
 );
 
-const GetAllSiteServiceRequests: (
-  signal?: AbortSignal,
-) => Promise<SiteServiceRequest[]> = async () => {
-  throw new Error('Site service requests are not implemented yet.');
-};
-
-export const Support = { SubmitInvoiceQuery, GetAllSiteServiceRequests };
+export const Support = { SubmitInvoiceQuery };

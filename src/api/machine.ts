@@ -2,17 +2,17 @@
 import type {
   AccountInfo,
   LinkedMachine,
-  MachinePage,
   MachineMaintenanceResponse,
+  MachinePage,
   MachineRefundRequestInput,
   MachineServiceRequestInput,
-  Saved,
+  MachineServiceRequestResponse,
   Scalar,
   ServiceHistoryFilters,
   ServiceHistoryResponse,
 } from '../types';
 import { Api, withApiLogging } from './apiMethods';
-import { accountPath, machineId, serviceHistoryQuery } from './paths';
+import { accountCode, accountPath, machineId, serviceHistoryQuery } from './paths';
 
 const GetAll = (account: string, after?: string, signal?: AbortSignal) => {
   const query = after ? `?after=${encodeURIComponent(after)}` : '';
@@ -46,54 +46,37 @@ const GetMaintenance = (machine: Scalar, signal?: AbortSignal) =>
     Api.Get<MachineMaintenanceResponse>(`/machines/${machineId(machine)}/maintenance`, { signal }),
   );
 
-// Requires a machine ID and idempotency key to submit a service request; the response is not modeled yet.
-const SubmitServiceRequest = (machine: Scalar, key: string, signal?: AbortSignal) =>
-  withApiLogging('Machine.SubmitServiceRequest', () =>
-    Api.Post<never>(`/machines/${machineId(machine)}/service-requests`, undefined, { key, signal }),
-  );
+const SubmitServiceRequest = (
+  body: MachineServiceRequestInput | MachineRefundRequestInput,
+  key: string,
+  signal?: AbortSignal,
+) => {
+  accountCode(body.account_id);
+  if (!body.site.trim()) throw new Error('A site is required to submit a service request.');
+  const { phone, ...requestFields } = body;
+  const requestBody = phone?.trim()
+    ? { ...requestFields, phone: phone.trim() }
+    : requestFields;
 
-// Loads one page of a machine's service-call history; see types/machines.ts for filters and response.
+  return withApiLogging('Machine.SubmitServiceRequest', () =>
+    Api.Post<MachineServiceRequestResponse>(
+      `/machines/${machineId(body.machine_id)}/service-requests`,
+      requestBody,
+      { key, signal },
+    ),
+  );
+};
+
+// Loads recent service calls for a machine; the API limits results to the last three months.
 const GetServiceRequests = (
   machine: Scalar,
   filters: ServiceHistoryFilters = {},
   signal?: AbortSignal,
 ) =>
-  withApiLogging('Machine.GetServiceRequests', () =>
-    Api.Get<ServiceHistoryResponse>(
-      `/machines/${machineId(machine)}/service-requests${serviceHistoryQuery(filters)}`,
-      { signal },
-    ),
+  Api.Get<ServiceHistoryResponse>(
+    `/machines/${machineId(machine)}/service-requests${serviceHistoryQuery(filters)}`,
+    { signal },
   );
-
-const SubmitMaintenanceRequest: (
-  account: string,
-  machine: Scalar,
-  body: MachineServiceRequestInput,
-  key: string,
-  signal?: AbortSignal,
-) => Promise<Saved> = async () => {
-  throw new Error('Machine maintenance requests are not implemented yet.');
-};
-
-const SubmitSupportRequest: (
-  account: string,
-  machine: Scalar,
-  body: MachineServiceRequestInput,
-  key: string,
-  signal?: AbortSignal,
-) => Promise<Saved> = async () => {
-  throw new Error('Machine support requests are not implemented yet.');
-};
-
-const SubmitRefundRequest: (
-  account: string,
-  machine: Scalar,
-  body: MachineRefundRequestInput,
-  key: string,
-  signal?: AbortSignal,
-) => Promise<Saved> = async () => {
-  throw new Error('Machine refund requests are not implemented yet.');
-};
 
 export const Machine = {
   GetAll,
@@ -101,7 +84,4 @@ export const Machine = {
   GetMaintenance,
   SubmitServiceRequest,
   GetServiceRequests,
-  SubmitMaintenanceRequest,
-  SubmitSupportRequest,
-  SubmitRefundRequest,
 };

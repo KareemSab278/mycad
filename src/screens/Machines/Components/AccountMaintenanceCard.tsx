@@ -11,6 +11,7 @@ type Props = {
   selectedAccountId: string;
   onAccountChange: (accountId: string) => void;
   accountError: string;
+  loading: boolean;
 };
 
 export const AccountMaintenanceCard = ({
@@ -18,6 +19,7 @@ export const AccountMaintenanceCard = ({
   selectedAccountId,
   onAccountChange,
   accountError,
+  loading,
 }: Props) => {
   const [result, setResult] = useState<{
     accountId: string;
@@ -62,7 +64,7 @@ export const AccountMaintenanceCard = ({
   const currentResult = result?.accountId === selectedAccountId ? result : null;
 
   return (
-    <C.Box title="Latest maintenance by machine">
+    <C.Box title={`Latest maintenance${selectedAccountId ? ` on ${selectedAccountId}` : ''}`}>
       {accounts.length > 1 ? (
         <C.Selector
           label="Select an account"
@@ -80,7 +82,9 @@ export const AccountMaintenanceCard = ({
         />
       ) : null}
 
-      {accountError ? (
+      {loading ? (
+        <C.Loader />
+      ) : accountError ? (
         <C.Typography text={accountError} variant="caption" />
       ) : accounts.length === 0 ? (
         <C.Typography text="No linked business accounts were found." variant="caption" />

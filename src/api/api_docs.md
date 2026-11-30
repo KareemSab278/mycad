@@ -53,16 +53,16 @@ The public barrel in `index.ts` exports these callers:
 | Caller | Operations |
 | --- | --- |
 | `Auth` | `LogIn`, `CheckToken`, `LogOut` |
-| `Account` | List accounts; get one account; list an account's delivery schedule and maintenance history; fetch one page of service-call history for an account (up to 50 records; no automatic cursor paging) |
+| `Account` | List accounts; get one account; list an account's delivery schedule and maintenance history; fetch all matching service calls from the last three months |
 | `Invoice` | List invoices with filters; get invoice details; download an invoice PDF |
-| `Machine` | List machines for an account, optionally using an `after` cursor; get machine maintenance and a page of service-call history; service-request submission is a backend placeholder |
+| `Machine` | List machines for an account, optionally using an `after` cursor; get machine maintenance and recent service-call history; submit maintenance, support, and refund requests as pending calls |
 | `Orders` | Placeholders for getting and updating a site's delivery schedule |
 | `Products` | Placeholder for listing products |
 | `Site` | List, get, create, update, and delete site-access rules; placeholder for care schedules |
-| `Support` | Submit a query about an invoice; placeholder for site service requests across linked accounts |
+| `Support` | Submit a query about an invoice |
 | `User` | Get the current user's profile |
 | `NotificationToken` | Register the device's Expo push token |
 
-Unimplemented placeholder operations reject with an explicit not-implemented error and do not make network requests or return sample data. The machine service-request submission caller targets the backend placeholder endpoint, which currently returns HTTP 501.
+Other unimplemented placeholder operations reject with an explicit not-implemented error and do not make network requests or return sample data. Machine service-request writes send the selected `account_id`, machine `site`/location, and `machine_id`, plus a brief `summary` and the full `description`. The contact `phone` is optional and is omitted when blank; the API stores it as an empty string. Refund requests also send the reason and purchase details. The API must validate that the selected account and site own the machine; caller identity and status remain server-derived.
 
 Account codes used in account-scoped paths must match one uppercase letter followed by three digits. Record IDs must be positive decimal integers of at most 10 digits; machine IDs must be positive decimal integers of at most 9 digits.

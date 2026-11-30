@@ -1,87 +1,166 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Account, User } from '../../api';
+import { Account, Machine } from '../../api';
 import * as C from '../../components';
+import { createIdempotencyKey } from '../../helpers/idempotency';
+import type { AccountInfo, LinkedMachine } from '../../types';
 import { InvoiceHistoryModal } from '../Home/InvoiceHistoryModal';
+import { AccountMaintenanceCard } from '../Machines/Components/AccountMaintenanceCard';
 import { ServiceHistoryModal } from '../Machines/Components/ServiceHistoryModal';
 import {
   CareScheduleCard,
   DeliveryScheduleModal,
   SupportActionCards,
-  SupportRequestHistoryCard,
   SupportRequestModal,
 } from './Components';
-import type { ContactDetails, SupportRequest } from './Components';
-import type { AccountInfo } from '../../types';
 import { styles } from './styles';
 
 export const Support = () => {
   const insets = useSafeAreaInsets();
-  const [contact, setContact] = useState<ContactDetails | null>(null);
   const [accounts, setAccounts] = useState<AccountInfo[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [accountError, setAccountError] = useState('');
   const [loadingAccount, setLoadingAccount] = useState(true);
+  const [machineResult, setMachineResult] = useState<{
+    accountId: string;
+    machines: LinkedMachine[];
+    error: string;
+  } | null>(null);
   const [machineId, setMachineId] = useState('');
+  const [contactNumber, setContactNumber] = useState('');
+  const [summary, setSummary] = useState('');
   const [description, setDescription] = useState('');
-  const [requests, setRequests] = useState<SupportRequest[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState('');
+  const [requestSent, setRequestSent] = useState(false);
   const [invoicesVisible, setInvoicesVisible] = useState(false);
   const [helpModalVisible, setHelpModalVisible] = useState(false);
   const [serviceHistoryVisible, setServiceHistoryVisible] = useState(false);
   const [deliveryScheduleVisible, setDeliveryScheduleVisible] = useState(false);
+  const pendingSubmission = useRef<{ fingerprint: string; key: string } | null>(null);
 
   useEffect(() => {
     let active = true;
 
-    const loadContact = async () => {
+    const loadAccounts = async () => {
       try {
-        const [user, accounts] = await Promise.all([
-          User.GetInfo(),
-          Account.GetAll(),
-        ]);
+        const accounts = await Account.GetAll();
 
         if (active) {
           setAccounts(accounts);
           setSelectedAccountId(accounts[0]?.account_id ?? '');
-          setContact({
-            email: user.email,
-            accountName: accounts[0]?.company_name ?? 'No business account linked',
-          });
         }
       } catch (error) {
-        console.error('Unable to load support contact information:', error);
+        console.error('Unable to load support accounts:', error);
         if (active) setAccountError('Unable to load your signed-in account details. Please try again later.');
       } finally {
         if (active) setLoadingAccount(false);
       }
     };
 
-    void loadContact();
+    void loadAccounts();
     return () => {
       active = false;
     };
   }, []);
 
-  const submitRequest = () => {
-    const trimmedDescription = description.trim();
-    if (!contact || !trimmedDescription) return;
+  useEffect(() => {
+    const account = accounts.find((item) => item.account_id === selectedAccountId);
+    if (!account) return;
 
-    setRequests((current) => [{
-      id: `SR-${Date.now()}`,
-      email: contact.email,
-      accountName: contact.accountName,
-      machineId: machineId.trim(),
-      description: trimmedDescription,
-      date: new Date().toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }),
-    }, ...current]);
+    const controller = new AbortController();
+    let active = true;
+
+    void Machine.GetAllForAccounts([account], controller.signal)
+      .then((machines) => {
+        if (active) setMachineResult({ accountId: account.account_id, machines, error: '' });
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          console.error('Unable to load machines for support request:', error);
+          setMachineResult({
+            accountId: account.account_id,
+            machines: [],
+            error: 'Unable to load machines for this account. Please try again later.',
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [accounts, selectedAccountId]);
+
+  const currentMachineResult = machineResult?.accountId === selectedAccountId
+    ? machineResult
+    : null;
+  const accountMachines = currentMachineResult?.machines ?? [];
+  const machines = accountMachines.map(({ machine }) => machine);
+  const loadingMachines = Boolean(selectedAccountId && !currentMachineResult);
+  const machineError = currentMachineResult?.error ?? '';
+
+  const changeAccount = (accountId: string) => {
+    setSelectedAccountId(accountId);
     setMachineId('');
-    setDescription('');
-    setHelpModalVisible(false);
+    setSubmissionError('');
+  };
+
+  const submitRequest = async () => {
+    const selectedMachine = accountMachines.find(({ machine }) => machine.machine_id === machineId);
+    const requestSummary = summary.trim();
+    const fullDescription = description.trim();
+    if (!selectedMachine || !requestSummary || !fullDescription || submitting) return;
+
+    const requestBody = {
+      account_id: selectedMachine.account.account_id,
+      site: selectedMachine.machine.location.trim(),
+      machine_id: selectedMachine.machine.machine_id,
+      ...(contactNumber.trim() ? { phone: contactNumber.trim() } : {}),
+      type: 'Support' as const,
+      summary: requestSummary,
+      description: fullDescription,
+    };
+    if (!requestBody.site) {
+      setSubmissionError('This machine has no site/location recorded, so the request cannot be submitted.');
+      return;
+    }
+
+    const fingerprint = JSON.stringify(requestBody);
+    const key = pendingSubmission.current?.fingerprint === fingerprint
+      ? pendingSubmission.current.key
+      : createIdempotencyKey();
+    pendingSubmission.current = { fingerprint, key };
+    setSubmitting(true);
+    setSubmissionError('');
+
+    try {
+      await Machine.SubmitServiceRequest(requestBody, key);
+      pendingSubmission.current = null;
+      setSummary('');
+      setDescription('');
+      setContactNumber('');
+      setHelpModalVisible(false);
+      setRequestSent(true);
+    } catch (error) {
+      setSubmissionError(
+        'We could not confirm this request. Retry without changing the machine or details to safely check whether it was received.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <>
+      {requestSent ? (
+        <C.Alert
+          tone="success"
+          title="Service request sent"
+          message="Your support request was submitted as a pending service call."
+        />
+      ) : null}
       <InvoiceHistoryModal visible={invoicesVisible} onClose={() => setInvoicesVisible(false)} />
       <ServiceHistoryModal
         visible={serviceHistoryVisible}
@@ -96,13 +175,36 @@ export const Support = () => {
       <SupportRequestModal
         visible={helpModalVisible}
         onClose={() => setHelpModalVisible(false)}
-        contact={contact}
+        accounts={accounts}
+        selectedAccountId={selectedAccountId}
+        onAccountChange={changeAccount}
+        machines={machines}
+        loadingMachines={loadingMachines}
+        machineError={machineError}
         loadingAccount={loadingAccount}
         accountError={accountError}
         machineId={machineId}
-        onMachineIdChange={setMachineId}
+        onMachineIdChange={(value) => {
+          setMachineId(value);
+          setSubmissionError('');
+        }}
+        contactNumber={contactNumber}
+        onContactNumberChange={(value) => {
+          setContactNumber(value);
+          setSubmissionError('');
+        }}
+        summary={summary}
+        onSummaryChange={(value) => {
+          setSummary(value);
+          setSubmissionError('');
+        }}
         description={description}
-        onDescriptionChange={setDescription}
+        onDescriptionChange={(value) => {
+          setDescription(value);
+          setSubmissionError('');
+        }}
+        submitting={submitting}
+        submissionError={submissionError}
         onSubmit={submitRequest}
       />
       <C.Container contentContainerStyle={{ paddingTop: insets.top + 12 }}>
@@ -114,7 +216,18 @@ export const Support = () => {
 
           <SupportActionCards
             onShowInvoices={() => setInvoicesVisible(true)}
-            onAskForHelp={() => setHelpModalVisible(true)}
+            onAskForHelp={() => {
+              setRequestSent(false);
+              setSubmissionError('');
+              setHelpModalVisible(true);
+            }}
+          />
+          <AccountMaintenanceCard
+            accounts={accounts}
+            selectedAccountId={selectedAccountId}
+            onAccountChange={changeAccount}
+            accountError={accountError}
+            loading={loadingAccount}
           />
           <C.Box title="Account schedules & service calls">
             {loadingAccount ? (
@@ -125,15 +238,6 @@ export const Support = () => {
               <C.Typography text="No linked business accounts were found." variant="caption" />
             ) : (
               <>
-                <C.Selector
-                  label="Select an account"
-                  options={accounts.map((account) => ({
-                    label: account.company_name,
-                    value: account.account_id,
-                  }))}
-                  value={selectedAccountId}
-                  onValueChange={setSelectedAccountId}
-                />
                 <C.Buttons.Secondary
                   label="View delivery schedule"
                   onPress={() => setDeliveryScheduleVisible(true)}
@@ -146,7 +250,6 @@ export const Support = () => {
             )}
           </C.Box>
           <CareScheduleCard />
-          <SupportRequestHistoryCard requests={requests} />
         </View>
       </C.Container>
     </>
