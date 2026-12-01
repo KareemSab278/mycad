@@ -141,7 +141,7 @@ export const MachineGrid = ({
       setScanAlert((current) => ({
         id: (current?.id ?? 0) + 1,
         tone: 'error',
-        title: 'Machine not found',
+        title: 'Not Found',
         message: 'Sorry, that machine is not in your account.',
       }));
       return;
@@ -151,8 +151,8 @@ export const MachineGrid = ({
     setScanAlert((current) => ({
       id: (current?.id ?? 0) + 1,
       tone: 'success',
-      title: 'Machine found',
-      message: `Machine ${matchedMachine.machine.machine_id}`,
+      title: 'Machine Found',
+      message: `Found machine ${matchedMachine.machine.machine_id}`,
     }));
   };
 
