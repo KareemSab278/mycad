@@ -268,7 +268,7 @@ export const Access = () => {
       <C.Container style={styles.page} keyboardShouldPersistTaps="handled">
         <C.Typography text="Site Settings" variant="heading" />
 
-        <C.Box title={`Selected Site: ${selectedAccount ? selectedAccount.company_name : 'None'}`}>
+        <C.Box title="Select an account">
           {accountError ? (
             <C.Alert tone="error" title="Accounts unavailable" message={accountError} />
           ) : loadingAccounts ? (
@@ -278,8 +278,7 @@ export const Access = () => {
               <>
                 {accounts.length > 1 ? (
                   <C.Selector
-                    label="Select an account"
-                    placeholder="Select an account"
+                    placeholder="No account selected"
                     options={accounts.map((account) => ({
                       label: account.company_name,
                       value: account.account_id,
@@ -299,16 +298,6 @@ export const Access = () => {
                     }}
                   />
                 ) : null}
-                <C.Typography
-                  text={[
-                    selectedAccount.address1.trim(),
-                    selectedAccount.address2.trim(),
-                    selectedAccount.town.trim(),
-                    selectedAccount.county.trim(),
-                    selectedAccount.postcode.trim(),
-                  ].filter(Boolean).join(', ')}
-                  variant="caption"
-                />
               </>
             ) : null
           ) : (

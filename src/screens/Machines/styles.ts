@@ -26,6 +26,20 @@ export const styles = StyleSheet.create({
     height: 100,
     width: '100%',
   },
+  machineImageContainer: {
+    height: 100,
+    position: 'relative',
+    width: '100%',
+  },
+  deliveryIndicator: {
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 5,
+    position: 'absolute',
+    right: 6,
+    top: 6,
+  },
   machineDetailsImage: {
     height: 100,
     width: 140,
@@ -47,6 +61,14 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: 12,
+  },
+  deliverySchedule: {
+    gap: 8,
+  },
+  deliveryScheduleItem: {
+    borderTopWidth: 1,
+    gap: 4,
+    paddingTop: 8,
   },
   headingText: {
     flex: 1,

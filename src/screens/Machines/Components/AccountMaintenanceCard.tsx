@@ -3,23 +3,15 @@ import { ScrollView, View } from 'react-native';
 import { Account } from '../../../api';
 import * as C from '../../../components';
 import { useTheme } from '../../../hooks/use-theme';
-import type { AccountInfo, AccountMaintenanceRecord } from '../../../types';
+import type { AccountMaintenanceRecord } from '../../../types';
 import { styles } from '../styles';
 
 type Props = {
-  accounts: AccountInfo[];
   selectedAccountId: string;
-  onAccountChange: (accountId: string) => void;
-  accountError: string;
-  loading: boolean;
 };
 
 export const AccountMaintenanceCard = ({
-  accounts,
   selectedAccountId,
-  onAccountChange,
-  accountError,
-  loading,
 }: Props) => {
   const [result, setResult] = useState<{
     accountId: string;
@@ -65,31 +57,8 @@ export const AccountMaintenanceCard = ({
 
   return (
     <C.Box title={`Latest maintenance${selectedAccountId ? ` on ${selectedAccountId}` : ''}`}>
-      {accounts.length > 1 ? (
-        <C.Selector
-          label="Select an account"
-          options={accounts.map((account) => ({
-            label: account.company_name,
-            value: account.account_id,
-          }))}
-          value={selectedAccountId}
-          onValueChange={onAccountChange}
-        />
-      ) : accounts[0] ? (
-        <C.Typography
-          text={`${accounts[0].account_id} · ${accounts[0].company_name}`}
-          variant="caption"
-        />
-      ) : null}
-
-      {loading ? (
-        <C.Loader />
-      ) : accountError ? (
-        <C.Typography text={accountError} variant="caption" />
-      ) : accounts.length === 0 ? (
-        <C.Typography text="No linked business accounts were found." variant="caption" />
-      ) : !selectedAccountId ? (
-        <C.Typography text="Select an account to see its maintenance history." variant="caption" />
+      {!selectedAccountId ? (
+        <C.Typography text="Choose an account above to see its maintenance history." variant="caption" />
       ) : !currentResult ? (
         <C.Loader />
       ) : currentResult.error ? (

@@ -14,9 +14,17 @@ import type {
 import { Api } from './apiMethods';
 import { accountCode, accountPath, machineId, serviceHistoryQuery } from './paths';
 
-const GetAll = (account: string, after?: string, signal?: AbortSignal) => {
+const dev = process.env.NODE_ENV === 'development';
+
+const GetAll = async (account: string, after?: string, signal?: AbortSignal) => {
   const query = after ? `?after=${encodeURIComponent(after)}` : '';
-  return Api.Get<MachinePage>(`${accountPath(account)}/machines${query}`, { signal });
+  const response = await Api.Get<MachinePage>(`${accountPath(account)}/machines${query}`, { signal });
+  if (dev) console.log(
+    'Machines delivery schedule response:', {
+    machine_id: response?.machines?.map(m => m.machine_id),
+    delivery_schedule: response?.machines?.map(m => m.delivery_schedule)
+  });
+  return response;
 };
 
 const GetAllForAccounts = async (accounts: AccountInfo[], signal?: AbortSignal): Promise<LinkedMachine[]> => {

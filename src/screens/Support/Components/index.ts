@@ -1,3 +1,4 @@
 export { CareScheduleCard, DeliveryScheduleModal } from './ScheduleCards';
-export { SupportActionCards } from './SupportActionCards';
+export { HelpCard, InvoicesCard } from './SupportActionCards';
 export { SupportRequestModal } from './SupportRequestModal';
+

@@ -1,6 +1,7 @@
 import type {
   AccountInfo,
   AccountMaintenanceResponse,
+  CustomerServiceScheduleResponse,
   DeliveryScheduleResponse,
   ServiceHistoryFilters,
   ServiceHistoryResponse,
@@ -32,6 +33,14 @@ const GetDeliverySchedule = async (account: string, signal?: AbortSignal) => {
   return await Api.Get<DeliveryScheduleResponse>(`${accountPath(account)}/delivery-schedule`, { signal });
 };
 
+const GetCustomerServiceSchedule = (
+  account: string,
+  signal?: AbortSignal,
+) => Api.Get<CustomerServiceScheduleResponse>(
+  `${accountPath(account)}/customer-service-schedule`,
+  { signal },
+);
+
 // Requires an account code and returns its latest maintenance row per machine; see types/machines.ts.
 const GetMaintenance = (account: string, signal?: AbortSignal) =>
   Api.Get<AccountMaintenanceResponse>(`${accountPath(account)}/maintenance`, { signal });
@@ -41,5 +50,6 @@ export const Account = {
   GetInfo,
   GetAllServiceRequests,
   GetDeliverySchedule,
+  GetCustomerServiceSchedule,
   GetMaintenance,
 };

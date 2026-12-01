@@ -11,7 +11,8 @@ import { ServiceHistoryModal } from '../Machines/Components/ServiceHistoryModal'
 import {
   CareScheduleCard,
   DeliveryScheduleModal,
-  SupportActionCards,
+  HelpCard,
+  InvoicesCard,
   SupportRequestModal,
 } from './Components';
 import { styles } from './styles';
@@ -211,24 +212,34 @@ export const Support = () => {
         <View style={styles.stack}>
           <View style={styles.header}>
             <C.Typography text="Support & billing" variant="heading" />
-            <C.Typography text="Get help, check your schedules, and view invoices." variant="body" />
           </View>
 
-          <SupportActionCards
-            onShowInvoices={() => setInvoicesVisible(true)}
-            onAskForHelp={() => {
-              setRequestSent(false);
-              setSubmissionError('');
-              setHelpModalVisible(true);
-            }}
-          />
-          <AccountMaintenanceCard
-            accounts={accounts}
-            selectedAccountId={selectedAccountId}
-            onAccountChange={changeAccount}
-            accountError={accountError}
-            loading={loadingAccount}
-          />
+          <C.Box title="Select an account">
+            {loadingAccount ? (
+              <C.Loader />
+            ) : accountError ? (
+              <C.Typography text={accountError} variant="caption" />
+            ) : accounts.length === 0 ? (
+              <C.Typography text="No linked business accounts were found." variant="caption" />
+            ) : accounts.length > 1 ? (
+              <C.Selector
+                options={accounts.map((account) => ({
+                  label: account.company_name,
+                  value: account.account_id,
+                }))}
+                value={selectedAccountId}
+                onValueChange={changeAccount}
+              />
+            ) : (
+              <C.Typography
+                text={`${accounts[0].account_id} · ${accounts[0].company_name}`}
+                variant="caption"
+              />
+            )}
+          </C.Box>
+
+          <CareScheduleCard accountId={selectedAccountId} />
+
           <C.Box title="Account schedules & service calls">
             {loadingAccount ? (
               <C.Loader />
@@ -249,7 +260,22 @@ export const Support = () => {
               </>
             )}
           </C.Box>
-          <CareScheduleCard />
+
+          <AccountMaintenanceCard
+            selectedAccountId={selectedAccountId}
+          />
+
+          <InvoicesCard
+            onShowInvoices={() => setInvoicesVisible(true)}
+          />
+
+          <HelpCard
+            onAskForHelp={() => {
+              setRequestSent(false);
+              setSubmissionError('');
+              setHelpModalVisible(true);
+            }}
+          />
         </View>
       </C.Container>
     </>

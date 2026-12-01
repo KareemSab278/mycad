@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
+import { Droplet } from 'lucide-react-native';
 import * as C from '../../../components';
 import { useTheme } from '../../../hooks/use-theme';
 import { styles } from '../styles';
-import { MachineFilters } from './MachineFilters';
 import { getMachineKey, type AccountMachine } from './types';
 
 type Props = {
   machines: AccountMachine[];
   onMachinePress: (entry: AccountMachine) => void;
   selectedMachineKey?: string;
+  selectedAccount: string;
+  selectedModel: string;
 };
 
 type MachineTileProps = {
@@ -18,9 +20,17 @@ type MachineTileProps = {
   isSelected: boolean;
   onPress: () => void;
   hasActiveServiceCall: boolean;
+  hasDeliverySchedule: boolean;
 };
 
-const MachineTile = ({ entry, imageBaseUrl, isSelected, onPress, hasActiveServiceCall }: MachineTileProps) => {
+const MachineTile = ({
+  entry,
+  imageBaseUrl,
+  isSelected,
+  onPress,
+  hasActiveServiceCall,
+  hasDeliverySchedule,
+}: MachineTileProps) => {
   const theme = useTheme();
   const [imageSource, setImageSource] = useState(
     imageBaseUrl
@@ -29,11 +39,12 @@ const MachineTile = ({ entry, imageBaseUrl, isSelected, onPress, hasActiveServic
   );
   const machineName = `Machine ${entry.machine.machine_id}`;
   const location = entry.machine.location.trim() || 'Location unavailable';
+  const deliveryLabel = hasDeliverySchedule ? ', has a delivery schedule' : '';
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${machineName}, ${location}${hasActiveServiceCall ? ', active service call' : ''}`}
+      accessibilityLabel={`${machineName}, ${location}${hasActiveServiceCall ? ', active service call' : ''}${deliveryLabel}`}
       accessibilityState={{ selected: isSelected }}
       onPress={onPress}
       style={[
@@ -44,16 +55,30 @@ const MachineTile = ({ entry, imageBaseUrl, isSelected, onPress, hasActiveServic
         },
       ]}
     >
-      {imageSource ? (
-        <Image
-          source={{ uri: imageSource }}
-          onError={() => setImageSource(`${imageBaseUrl}/0.png`)}
-          resizeMode="contain"
-          style={[styles.machineImage, { backgroundColor: theme.backgroundSelected }]}
-        />
-      ) : (
-        <View style={[styles.machineImage, { backgroundColor: theme.backgroundSelected }]} />
-      )}
+      <View style={[styles.machineImageContainer, { backgroundColor: theme.backgroundSelected }]}>
+        {imageSource ? (
+          <Image
+            source={{ uri: imageSource }}
+            onError={() => setImageSource(`${imageBaseUrl}/0.png`)}
+            resizeMode="contain"
+            style={[styles.machineImage, { backgroundColor: theme.backgroundSelected }]}
+          />
+        ) : (
+          <View style={styles.machineImage} />
+        )}
+        {hasDeliverySchedule ? (
+          <View
+            accessible={false}
+            pointerEvents="none"
+            style={[
+              styles.deliveryIndicator,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            ]}
+          >
+            <Droplet color="#168BFF" size={18} strokeWidth={2.5} />
+          </View>
+        ) : null}
+      </View>
       <View style={styles.machineTileContent}>
         <C.Typography text={machineName} variant="body" />
         <C.Typography text={location} variant="caption" />
@@ -66,14 +91,12 @@ export const MachineGrid = ({
   machines,
   onMachinePress,
   selectedMachineKey,
+  selectedAccount,
+  selectedModel,
 }: Props) => {
   const [machineSearch, setMachineSearch] = useState('');
-  const [selectedModel, setSelectedModel] = useState('');
-  const [selectedAccount, setSelectedAccount] = useState('');
   const imageBaseUrl = process.env.EXPO_PUBLIC_MACHINE_IMAGE_URL?.replace(/\/+$/, '');
   const showFilters = machines.length > 9;
-  const modelFilters = [...new Set(machines.map(({ machine }) => machine.model_code.trim() || 'Unknown model'))]
-    .sort((first, second) => first.localeCompare(second));
 
   const visibleMachines = machines.filter(({ account, machine }) => {
     if (!showFilters) return true;
@@ -93,16 +116,6 @@ export const MachineGrid = ({
   return (
     <View style={styles.machineGridContainer}>
 
-      <MachineFilters
-        showFilters={showFilters}
-        machines={machines}
-        selectedAccount={selectedAccount}
-        setSelectedAccount={setSelectedAccount}
-        modelFilters={modelFilters}
-        selectedModel={selectedModel}
-        setSelectedModel={setSelectedModel}
-      />
-
       <C.SearchField
         placeholder="Search machines"
         value={machineSearch}
@@ -119,7 +132,11 @@ export const MachineGrid = ({
                 imageBaseUrl={imageBaseUrl}
                 isSelected={selectedMachineKey === getMachineKey(entry)}
                 onPress={() => onMachinePress(entry)}
-                hasActiveServiceCall={Boolean(entry.machine.active_service_call)}
+                hasActiveServiceCall={Boolean(entry.machine.active_service_call === 1 || false)}
+                hasDeliverySchedule={
+                  Array.isArray(entry.machine.delivery_schedule)
+                  && entry.machine.delivery_schedule.length > 0
+                }
               />
             );
           })}

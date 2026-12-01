@@ -6,21 +6,28 @@ export type MachinePage = {
   next_after: string | null;
 };
 
-export type Machine = {
-  name: string;
-  account?: string;
-  arrangement?: string;
-  status?: MachineStatus;
-  nextDelivery?: string;
-  lastServiced?: string;
-  machine_id: string;
-  model_code: string;
-  location: string;
-  root_model: number | string;
-  active_service_call: boolean; // 0 or 1
+export type DeliverySchedule = {
+  machine_number: string;
+  account_id: string;
+  contact_no: number;
+  site_name: string | null;
+  route_no: number | null;
+  cycle_weeks: number;
+  delivery_weekday: string;
+  last_scheduled_delivery: string;
+  next_delivery: string;
+  following_delivery: string;
+  third_delivery: string;
 };
 
-export type MachineStatus = 'Online' | 'Service pending' | 'Issue reported' | 'Last serviced';
+export type Machine = {
+  machine_id: string;
+  model_code: string;
+  root_model: string | null;
+  location: string;
+  active_service_call: 0 | 1;
+  delivery_schedule: DeliverySchedule[];
+};
 
 export type MachineMaintenance = {
   machine_id: string;
@@ -31,6 +38,7 @@ export type MachineMaintenance = {
 
 export type MachineMaintenanceResponse = {
   maintenance: MachineMaintenance | null;
+  delivery_schedule: DeliverySchedule[];
 };
 
 export type AccountMaintenanceRecord = {
@@ -38,6 +46,7 @@ export type AccountMaintenanceRecord = {
   date: string | null;
   site: string | null;
   description: string | null;
+  delivery_schedule: DeliverySchedule[];
 };
 
 export type AccountMaintenanceResponse = {
@@ -67,11 +76,6 @@ export type ServiceHistoryRecord = {
 export type ServiceHistoryResponse = {
   service_requests: ServiceHistoryRecord[];
 };
-
-export type MachineRecord = Machine & Required<Pick<
-  Machine,
-  'machine_id' | 'account' | 'model_code' | 'arrangement' | 'status' | 'nextDelivery' | 'lastServiced'
->>;
 
 export type ServiceRequestType = 'Maintenance' | 'Support' | 'Refund';
 

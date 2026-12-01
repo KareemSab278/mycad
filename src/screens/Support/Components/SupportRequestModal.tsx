@@ -1,8 +1,8 @@
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import * as C from '../../../components';
-import { styles } from '../styles';
 import type { AccountInfo, Machine } from '../../../types';
+import { styles } from '../styles';
 
 type Props = {
   visible: boolean;
@@ -96,7 +96,7 @@ export const SupportRequestModal = ({
           <C.Selector
             label="Machine"
             options={machines.map((machine) => ({
-              label: `Machine ${machine.machine_id} · ${machine.model_code} · ${machine.location}`,
+              label: `${machine.machine_id} · ${machine.model_code} · ${machine.location}`,
               value: machine.machine_id,
             }))}
             value={machineId}

@@ -19,6 +19,7 @@ import {
   MachineRequestModal,
   ServiceRequestsCard,
 } from './Components';
+import { MachineFilters } from './Components/MachineFilters';
 import { Helper as H } from './helpers';
 import { styles } from './styles';
 
@@ -43,6 +44,8 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
   const requestedMachineId = machineSelection?.machineId
     ?? (Array.isArray(routeMachineId) ? routeMachineId[0] : routeMachineId);
   const [machines, setMachines] = useState<AccountMachine[]>([]);
+  const [selectedAccount, setSelectedAccount] = useState('');
+  const [selectedModel, setSelectedModel] = useState('');
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [activeMachineId, setActiveMachineId] = useState('');
   const [requestMachineId, setRequestMachineId] = useState('');
@@ -111,6 +114,9 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
 
   const activeMachine = machines.find((entry) => getMachineKey(entry) === activeMachineId) ?? machines[0];
   const requestMachine = machines.find((entry) => getMachineKey(entry) === requestMachineId) ?? activeMachine;
+  const showFilters = machines.length > 9;
+  const modelFilters = [...new Set(machines.map(({ machine }) => machine.model_code.trim() || 'Unknown model'))]
+    .sort((first, second) => first.localeCompare(second));
   const machineKey = activeMachine ? getMachineKey(activeMachine) : undefined;
   const historyMachineId = activeMachine?.machine.machine_id;
   const historyAccountId = activeMachine?.account.account_id;
@@ -273,8 +279,9 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
         <View style={styles.page}>
           <View style={styles.header}>
             <C.Typography text="Your machines" variant="heading" />
-            <C.Typography text="Installed machines linked to your accounts." />
           </View>
+
+
 
           {accountError ? (
             <C.Alert tone="error" title="Machines unavailable" message={accountError} />
@@ -282,6 +289,15 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
             <C.Typography text="No installed machines are available for this account." variant="caption" />
           ) : (
             <>
+              <MachineFilters
+                showFilters={showFilters}
+                machines={machines}
+                selectedAccount={selectedAccount}
+                setSelectedAccount={setSelectedAccount}
+                modelFilters={modelFilters}
+                selectedModel={selectedModel}
+                setSelectedModel={setSelectedModel}
+              />
 
               {activeMachine ? (
                 <>
@@ -292,6 +308,11 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
                       hasActiveServiceCall={Boolean(activeMachine.machine.active_service_call)}
                     />
                   </Link>
+                </>
+              ) : null}
+
+              {activeMachine ? (
+                <>
                   <ServiceRequestsCard
                     machineId={activeMachine.machine.machine_id}
                     requests={requests}
@@ -302,12 +323,15 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
                 </>
               ) : null}
 
+              
               <MachineGrid
                 machines={machines}
                 selectedMachineKey={machineKey}
+                selectedAccount={selectedAccount}
+                selectedModel={selectedModel}
                 onMachinePress={(entry) => {
                   setActiveMachineId(getMachineKey(entry));
-                  scrollRef.current?.scrollTo({ y: 0, animated: true, });
+                  scrollRef.current?.scrollTo({ y: 0, animated: true, })
                 }}
               />
 

@@ -99,6 +99,7 @@ export const ServiceHistoryModal = ({ visible, onClose, scope }: Props) => {
                   <C.Typography text={request.summary} variant="body" />
                   <C.Typography
                     text={[
+                      `${'"' + request.description + '"' + '\n'}`,
                       `Status: ${request.status}`,
                       `Service ID: ${request.service_call_id}`,
                       `Reported At: ${reportedAt || 'Date not recorded'}`,

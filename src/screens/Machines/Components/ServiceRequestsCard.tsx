@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import * as C from '../../../components';
-import { styles } from '../styles';
 import type { ServiceHistoryRecord } from '../../../types';
+import { styles } from '../styles';
 
 type Props = {
   machineId: string;

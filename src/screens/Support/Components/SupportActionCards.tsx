@@ -7,21 +7,25 @@ type Props = {
   onAskForHelp: () => void;
 };
 
-export const SupportActionCards = ({ onShowInvoices, onAskForHelp }: Props) => (
-  <>
-    <C.Card>
-      <View style={styles.cardContent}>
-        <C.Typography text="Invoices" variant="title" />
-        <C.Typography text="Review your recent invoice history and open an invoice." variant="body" />
-        <C.Buttons.Primary label="Show invoices" onPress={onShowInvoices} />
-      </View>
-    </C.Card>
-    <C.Card>
-      <View style={styles.cardContent}>
-        <C.Typography text="Ask for help" variant="title" />
-        <C.Typography text="Choose an account and machine, then send us the issue details." variant="body" />
-        <C.Buttons.Danger label="Ask for help" onPress={onAskForHelp} />
-      </View>
-    </C.Card>
-  </>
+
+const HelpCard = ({ onAskForHelp }: { onAskForHelp: () => void }) => (
+  <C.Card>
+    <View style={styles.cardContent}>
+      <C.Typography text="Need help?" variant="title" />
+      <C.Typography text="Let us know, and we'll assist you promptly." variant="body" />
+      <C.Buttons.Danger label="Ask for help" onPress={onAskForHelp} />
+    </View>
+  </C.Card>
 );
+
+const InvoicesCard = ({ onShowInvoices }: { onShowInvoices: () => void }) => (
+  <C.Card>
+    <View style={styles.cardContent}>
+      <C.Typography text="Invoices" variant="title" />
+      <C.Typography text="Review your recent invoice history and open an invoice." variant="body" />
+      <C.Buttons.Primary label="Show invoices" onPress={onShowInvoices} />
+    </View>
+  </C.Card>
+); 
+
+export { HelpCard, InvoicesCard };
