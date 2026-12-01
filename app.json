@@ -14,6 +14,7 @@
         "aps-environment": "development"
       },
       "infoPlist": {
+        "NSCameraUsageDescription": "Allow myCAD to use the camera to scan machine QR codes.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -35,6 +36,12 @@
     "plugins": [
       "expo-router",
       "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow myCAD to use the camera to scan machine QR codes."
+        }
+      ],
       [
         "expo-splash-screen",
         {

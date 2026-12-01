@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Droplet, QrCode } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { Droplet } from 'lucide-react-native';
 import * as C from '../../../components';
 import { useTheme } from '../../../hooks/use-theme';
 import { styles } from '../styles';
@@ -95,8 +96,65 @@ export const MachineGrid = ({
   selectedModel,
 }: Props) => {
   const [machineSearch, setMachineSearch] = useState('');
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanAlert, setScanAlert] = useState<{
+    id: number;
+    tone: 'success' | 'error';
+    title: string;
+    message: string;
+  } | null>(null);
+  const [permission, requestPermission] = useCameraPermissions();
+  const hasScanned = useRef(false);
+  const theme = useTheme();
   const imageBaseUrl = process.env.EXPO_PUBLIC_MACHINE_IMAGE_URL?.replace(/\/+$/, '');
   const showFilters = machines.length > 9;
+
+  useEffect(() => {
+    if (scannerOpen && permission?.status === 'undetermined') {
+      void requestPermission();
+    }
+  }, [scannerOpen, permission?.status, requestPermission]);
+
+  useEffect(() => {
+    if (scannerOpen) {
+      hasScanned.current = false;
+    }
+  }, [scannerOpen]);
+
+  const handleQrScanned = ({ data }: { data: string }) => {
+    if (hasScanned.current) return;
+    hasScanned.current = true;
+    setScannerOpen(false);
+
+    let machineId: string | null = null;
+    try {
+      machineId = new URL(data).searchParams.get('id')?.trim() || null;
+    } catch {
+      machineId = null;
+    }
+
+    const matchedMachine = machineId
+      ? machines.find(({ machine }) => machine.machine_id === machineId)
+      : undefined;
+
+    if (!matchedMachine) {
+      setScanAlert((current) => ({
+        id: (current?.id ?? 0) + 1,
+        tone: 'error',
+        title: 'Machine not found',
+        message: 'Sorry, that machine is not in your account.',
+      }));
+      return;
+    }
+
+    onMachinePress(matchedMachine);
+    setScanAlert((current) => ({
+      id: (current?.id ?? 0) + 1,
+      tone: 'success',
+      title: 'Machine found',
+      message: `Machine ${matchedMachine.machine.machine_id}`,
+    }));
+  };
 
   const visibleMachines = machines.filter(({ account, machine }) => {
     if (!showFilters) return true;
@@ -116,11 +174,63 @@ export const MachineGrid = ({
   return (
     <View style={styles.machineGridContainer}>
 
-      <C.SearchField
-        placeholder="Search machines"
-        value={machineSearch}
-        onChangeText={setMachineSearch}
-      />
+      <View style={styles.machineSearchRow}>
+        <View style={styles.machineSearchField}>
+          <C.SearchField
+            placeholder="Search machines"
+            value={machineSearch}
+            onChangeText={setMachineSearch}
+          />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Scan machine QR code"
+          onPress={() => setScannerOpen(true)}
+          style={[styles.machineScanButton, { backgroundColor: theme.button }]}
+        >
+          <QrCode color={theme.buttonText} size={20} />
+        </Pressable>
+      </View>
+
+      <C.Modal
+        visible={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+      >
+        <C.Typography text="Scan machine QR code" variant="title" />
+        {permission?.granted ? (
+          <CameraView
+            style={styles.machineScannerPreview}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+            onBarcodeScanned={handleQrScanned}
+          />
+        ) : (
+          <View style={styles.machineScannerPermission}>
+            <C.Typography
+              text={permission?.canAskAgain
+                ? 'Camera permission is required to scan machine QR codes.'
+                : 'Enable camera access in your device settings to scan machine QR codes.'}
+              variant="body"
+            />
+            {permission?.canAskAgain ? (
+              <C.Buttons.Secondary
+                label="Allow camera"
+                onPress={() => void requestPermission()}
+              />
+            ) : null}
+          </View>
+        )}
+        <C.Buttons.Secondary label="Cancel" onPress={() => setScannerOpen(false)} />
+      </C.Modal>
+
+      {scanAlert ? (
+        <C.Alert
+          key={scanAlert.id}
+          tone={scanAlert.tone}
+          title={scanAlert.title}
+          message={scanAlert.message}
+        />
+      ) : null}
 
       {visibleMachines.length > 0 ? (
         <View style={styles.machineGrid}>

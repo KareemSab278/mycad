@@ -11,6 +11,32 @@ export const styles = StyleSheet.create({
   machineGridContainer: {
     gap: 12,
   },
+  machineSearchRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  machineSearchField: {
+    flex: 1,
+  },
+  machineScanButton: {
+    alignItems: 'center',
+    borderRadius: 8,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+    marginRight: 8,
+  },
+  machineScannerPreview: {
+    height: 320,
+    width: '100%',
+  },
+  machineScannerPermission: {
+    alignItems: 'center',
+    gap: 12,
+    justifyContent: 'center',
+    minHeight: 180,
+  },
   machineGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
