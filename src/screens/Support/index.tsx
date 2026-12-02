@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +19,7 @@ import {
 import { styles } from './styles';
 
 export const Support = () => {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const [accounts, setAccounts] = useState<AccountInfo[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState('');
@@ -108,6 +110,17 @@ export const Support = () => {
     setSubmissionError('');
   };
 
+  const editDeliveryOrder = (orderNo: number) => {
+    setDeliveryScheduleVisible(false);
+    router.push({
+      pathname: '/DeliveryScheduleEditor',
+      params: {
+        account_id: selectedAccountId,
+        order_no: String(orderNo),
+      },
+    });
+  };
+
   const submitRequest = async () => {
     const selectedMachine = accountMachines.find(({ machine }) => machine.machine_id === machineId);
     const requestSummary = summary.trim();
@@ -172,6 +185,7 @@ export const Support = () => {
         accountId={selectedAccountId}
         visible={deliveryScheduleVisible}
         onClose={() => setDeliveryScheduleVisible(false)}
+        onEditOrder={editDeliveryOrder}
       />
       <SupportRequestModal
         visible={helpModalVisible}

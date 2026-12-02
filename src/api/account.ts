@@ -3,6 +3,8 @@ import type {
   AccountMaintenanceResponse,
   CustomerServiceScheduleResponse,
   DeliveryScheduleResponse,
+  DeliveryScheduleUpdateRequest,
+  DeliveryScheduleUpdateResponse,
   ServiceHistoryFilters,
   ServiceHistoryResponse,
 } from '../types';
@@ -33,6 +35,17 @@ const GetDeliverySchedule = async (account: string, signal?: AbortSignal) => {
   return await Api.Get<DeliveryScheduleResponse>(`${accountPath(account)}/delivery-schedule`, { signal });
 };
 
+const UpdateDeliverySchedule = (
+  account: string,
+  body: DeliveryScheduleUpdateRequest,
+  key: string,
+  signal?: AbortSignal,
+) => Api.Post<DeliveryScheduleUpdateResponse>(
+  `${accountPath(account)}/delivery-schedule`,
+  body,
+  { key, signal },
+);
+
 const GetCustomerServiceSchedule = (
   account: string,
   signal?: AbortSignal,
@@ -50,6 +63,7 @@ export const Account = {
   GetInfo,
   GetAllServiceRequests,
   GetDeliverySchedule,
+  UpdateDeliverySchedule,
   GetCustomerServiceSchedule,
   GetMaintenance,
 };

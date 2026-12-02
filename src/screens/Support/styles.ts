@@ -15,13 +15,92 @@ export const styles = StyleSheet.create({
     gap: 12,
     paddingBottom: 8,
   },
-  deliveryEditorScroll: {
-    flexShrink: 1,
+  productSourceButtons: {
+    gap: 8,
+  },
+  productChoiceRow: {
+    alignItems: 'center',
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    paddingTop: 8,
+  },
+  productPickerModal: {
+    maxHeight: '85%',
     minHeight: 0,
   },
-  deliveryEditorContent: {
+  productPickerContent: {
+    flexShrink: 1,
     gap: 12,
+    minHeight: 0,
+  },
+  productPickerList: {
+    flexGrow: 0,
+    flexShrink: 1,
+    maxHeight: 320,
+    minHeight: 0,
+  },
+  productPickerListContent: {
+    gap: 8,
     paddingBottom: 8,
+  },
+  addProductButton: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    flexGrow: 0,
+    flexShrink: 0,
+    height: 44,
+    justifyContent: 'center',
+    maxWidth: 44,
+    minWidth: 44,
+    paddingHorizontal: 0,
+    width: 44,
+  },
+  deleteProductButton: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    flexGrow: 0,
+    flexShrink: 0,
+    height: 44,
+    justifyContent: 'center',
+    maxWidth: 44,
+    minWidth: 44,
+    paddingHorizontal: 0,
+    width: 44,
+  },
+  deliveryPage: {
+    flex: 1,
+  },
+  deliveryPageKeyboard: {
+    flex: 1,
+  },
+  deliveryPageContent: {
+    flex: 1,
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  deliveryPageHeading: {
+    gap: 10,
+  },
+  deliveryPageOrderInfo: {
+    gap: 4,
+  },
+  deliveryPageMessage: {
+    gap: 12,
+  },
+  deliveryPageEditorScroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  deliveryPageEditorContent: {
+    gap: 8,
+    paddingBottom: 24,
+  },
+  deliveryPageSelectedProduct: {
+    borderTopWidth: 1,
+    gap: 8,
+    paddingTop: 10,
   },
   modalScroll: {
     flexShrink: 1,
@@ -36,9 +115,12 @@ export const styles = StyleSheet.create({
   },
   deliveryProductRow: {
     alignItems: 'center',
-    borderTopWidth: 1,
     flexDirection: 'row',
     gap: 12,
+  },
+  deliveryProductItem: {
+    borderTopWidth: 1,
+    gap: 8,
     paddingTop: 10,
   },
   deliveryProductDetails: {

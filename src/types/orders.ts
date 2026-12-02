@@ -53,11 +53,36 @@ export type DeliveryScheduleOrder = {
   items: DeliveryScheduleOrderItem[];
 };
 
-export type DeliveryScheduleResponse = {
-  delivery_schedule: DeliveryScheduleOrder[];
+export type DeliveryScheduleProduct = {
+  product_id: number;
+  product_name: string;
+  price: number;
 };
 
-// still experiemtnal - do not know what the data key vals look like
+export type DeliveryScheduleResponse = {
+  delivery_schedule: DeliveryScheduleOrder[];
+  previously_ordered_products: DeliveryScheduleProduct[];
+  all_products: DeliveryScheduleProduct[];
+};
+
+export type DeliveryScheduleUpdateProduct = {
+  product_no: number;
+  quantity: number;
+};
+
+export type DeliveryScheduleUpdateRequest = {
+  account_id: string;
+  order_no: number;
+  scheduled_yymmdd: number;
+  products: DeliveryScheduleUpdateProduct[];
+};
+
+export type DeliveryScheduleUpdateResponse = {
+  order_no: number;
+  products: DeliveryScheduleUpdateProduct[];
+  saved: boolean;
+};
+
 export type DeliverySchedulePatch = {
   add?: SiteOrderItem[];
   remove?: SiteOrderItem[];
