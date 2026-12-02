@@ -125,6 +125,8 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
     : '';
   const currentHistory = requestHistory?.key === historyKey ? requestHistory : null;
   const requests = currentHistory?.requests ?? [];
+  const hasPendingServiceCall = requests.some(({ status }) => status === 'Pending');
+  const pendingServiceMachineKey = hasPendingServiceCall ? machineKey : undefined;
   const requestsLoading = Boolean(historyKey && !currentHistory);
   const requestsError = currentHistory?.error ?? '';
   const refundDetailsValid = requestType !== 'Refund' || (
@@ -305,7 +307,10 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
                     <MachineDetailsCard
                       entry={activeMachine}
                       onRequest={openRequest}
-                      hasActiveServiceCall={Boolean(activeMachine.machine.active_service_call)}
+                      hasActiveServiceCall={
+                        Boolean(activeMachine.machine.active_service_call)
+                        || hasPendingServiceCall
+                      }
                     />
                   </Link>
                 </>
@@ -329,6 +334,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
                 selectedMachineKey={machineKey}
                 selectedAccount={selectedAccount}
                 selectedModel={selectedModel}
+                pendingServiceMachineKey={pendingServiceMachineKey}
                 onMachinePress={(entry) => {
                   setActiveMachineId(getMachineKey(entry));
                   scrollRef.current?.scrollTo({ y: 0, animated: true, })

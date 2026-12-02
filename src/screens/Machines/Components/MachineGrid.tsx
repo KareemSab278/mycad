@@ -13,6 +13,7 @@ type Props = {
   selectedMachineKey?: string;
   selectedAccount: string;
   selectedModel: string;
+  pendingServiceMachineKey?: string;
 };
 
 type MachineTileProps = {
@@ -52,7 +53,8 @@ const MachineTile = ({
         styles.machineTile,
         {
           backgroundColor: theme.backgroundElement,
-          borderColor: hasActiveServiceCall ? theme.buttonDanger : theme.border
+          borderColor: hasActiveServiceCall ? theme.buttonDanger : theme.border,
+          borderWidth: hasActiveServiceCall ? 2 : 1,
         },
       ]}
     >
@@ -94,6 +96,7 @@ export const MachineGrid = ({
   selectedMachineKey,
   selectedAccount,
   selectedModel,
+  pendingServiceMachineKey,
 }: Props) => {
   const [machineSearch, setMachineSearch] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -242,7 +245,7 @@ export const MachineGrid = ({
                 imageBaseUrl={imageBaseUrl}
                 isSelected={selectedMachineKey === getMachineKey(entry)}
                 onPress={() => onMachinePress(entry)}
-                hasActiveServiceCall={Boolean(entry.machine.active_service_call === 1 || false)}
+                hasActiveServiceCall={entry.machine.active_service_call}
                 hasDeliverySchedule={
                   Array.isArray(entry.machine.delivery_schedule)
                   && entry.machine.delivery_schedule.length > 0

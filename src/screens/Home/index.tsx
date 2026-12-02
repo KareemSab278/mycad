@@ -122,7 +122,7 @@ export const Home = ({ onOpenMachine }: HomeProps) => {
       <C.Container contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 76 }}>
         <C.Typography text="Home" variant="heading" />
 
-        {accountError ? (
+        {/* {accountError ? (
           <C.Alert tone="error" title="Account unavailable" message={accountError} />
         ) : accounts.length === 0 ? (
           <C.Box title="No linked accounts">
@@ -155,7 +155,7 @@ export const Home = ({ onOpenMachine }: HomeProps) => {
               />
             </C.Box>
           </>
-        ) : null}
+        ) : null} */}
 
         <C.StatusAlerts />
       </C.Container>
