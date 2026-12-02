@@ -19,11 +19,11 @@ const dev = process.env.NODE_ENV === 'development';
 const GetAll = async (account: string, after?: string, signal?: AbortSignal) => {
   const query = after ? `?after=${encodeURIComponent(after)}` : '';
   const response = await Api.Get<MachinePage>(`${accountPath(account)}/machines${query}`, { signal });
-  if (dev) console.log(
-    'Machines delivery schedule response:', {
-    machine_id: response?.machines?.map(m => m.machine_id),
-    delivery_schedule: response?.machines?.map(m => m.delivery_schedule)
-  });
+  // if (dev) console.log(
+  //   'Machines delivery schedule response:', {
+  //   machine_id: response?.machines?.map(m => m.machine_id),
+  //   delivery_schedule: response?.machines?.map(m => m.delivery_schedule)
+  // });
   return response;
 };
 
