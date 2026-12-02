@@ -3,6 +3,8 @@ import { Plus, Trash2 } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
+  InputAccessoryView,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -382,6 +384,10 @@ export const DeliveryScheduleEditor = () => {
             <C.SearchField
               accessibilityLabel="Search delivery products"
               placeholder="Search products by name or number"
+              inputAccessoryViewID={
+                Platform.OS === 'ios' ? 'delivery-product-search-accessory' : undefined
+              }
+              onSubmitEditing={Keyboard.dismiss}
               value={productSearch}
               editable={!submitting && !submissionSuccess}
               onChangeText={setProductSearch}
@@ -390,6 +396,7 @@ export const DeliveryScheduleEditor = () => {
               data={displayedProductChoices}
               keyExtractor={(product) => String(product.product_id)}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
               automaticallyAdjustKeyboardInsets
               initialNumToRender={12}
               maxToRenderPerBatch={12}
@@ -438,6 +445,32 @@ export const DeliveryScheduleEditor = () => {
               label="Done"
               onPress={() => setProductPickerVisible(false)}
             />
+            {Platform.OS === 'ios' ? (
+              <InputAccessoryView nativeID="delivery-product-search-accessory">
+                <View
+                  style={{
+                    alignItems: 'flex-end',
+                    backgroundColor: theme.backgroundElement,
+                    borderTopColor: theme.border,
+                    borderTopWidth: 1,
+                    flexDirection: 'row',
+                    justifyContent: 'flex-end',
+                    paddingHorizontal: 16,
+                    paddingVertical: 4,
+                  }}
+                >
+                  <C.Buttons.Ghost
+                    label="Done"
+                    onPress={Keyboard.dismiss}
+                    style={{
+                      alignSelf: 'auto',
+                      flexGrow: 0,
+                      minWidth: 64,
+                    }}
+                  />
+                </View>
+              </InputAccessoryView>
+            ) : null}
           </View>
         </C.Modal>
       </KeyboardAvoidingView>

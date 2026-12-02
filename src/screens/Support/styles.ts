@@ -26,18 +26,19 @@ export const styles = StyleSheet.create({
     paddingTop: 8,
   },
   productPickerModal: {
-    maxHeight: '85%',
+    maxHeight: '95%',
     minHeight: 0,
   },
   productPickerContent: {
     flexShrink: 1,
     gap: 12,
     minHeight: 0,
+    maxHeight: '100%',
   },
   productPickerList: {
     flexGrow: 0,
     flexShrink: 1,
-    maxHeight: 320,
+    maxHeight: '65%',
     minHeight: 0,
   },
   productPickerListContent: {
