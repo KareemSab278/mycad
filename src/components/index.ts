@@ -13,6 +13,7 @@ export * from './Loader/Loader';
 export * from './Menu/Menu';
 export * from './Modal/Modal';
 export * from './SearchField/SearchField';
+export * from './StatusAlerts/StatusAlerts';
 export * from './Selector/Selector';
 export * from './Separator/Separator';
 export * from './Skeleton/Skeleton';

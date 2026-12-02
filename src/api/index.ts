@@ -1,5 +1,6 @@
 // Import domain callers from this barrel; keep apiMethods private to this folder.
 export { Auth } from './auth';
+export { StatusAlerts } from './alerts';
 export { Account } from './account';
 export { Invoice } from './invoice';
 export { Machine } from './machine';

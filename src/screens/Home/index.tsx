@@ -157,18 +157,7 @@ export const Home = ({ onOpenMachine }: HomeProps) => {
           </>
         ) : null}
 
-        {/* 
-        thinking of putting any alerts for the account here, such as errors or notifications related to the selected account.
-        or show the upcoming service notifications, or when maintenance is required for the machines linked to the account.
-        or if there are any critical alerts related to the account or its linked machines.
-        or if support has completed any actions related to the account or its linked machines.
-        show next delivery for account and have btn to open the screen to view details or edit the delivery.
-        etc. for now ill show no actions for your account right now
-      */}
-
-        <C.Box title="Upcoming alerts">
-          <C.Typography text="Seems like there are no upcoming alerts for your account." variant="body" />
-        </C.Box>
+        <C.StatusAlerts />
       </C.Container>
 
       {/* show links here to different pages - kinda like a main menu

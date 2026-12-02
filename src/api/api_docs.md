@@ -53,6 +53,7 @@ The public barrel in `index.ts` exports these callers:
 | Caller | Operations |
 | --- | --- |
 | `Auth` | `LogIn`, `CheckToken`, `LogOut` |
+| `StatusAlerts` | Get in-app status alerts across all accounts linked to the signed-in customer |
 | `Account` | List accounts; get one account; list an account's delivery and customer service schedules and maintenance history; fetch all matching service calls from the last three months |
 | `Invoice` | List invoices with filters; get invoice details; download an invoice PDF |
 | `Machine` | List machines for an account, optionally using an `after` cursor; get machine maintenance and recent service-call history; submit maintenance, support, and refund requests as pending calls |
