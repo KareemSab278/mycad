@@ -68,7 +68,10 @@ const AppNavigation = () => {
               <Stack.Screen name="Machines" />
               <Stack.Screen name="Orders" />
               <Stack.Screen name="ComponentsDemo" />
-              <Stack.Screen name="DeliveryScheduleEditor" />
+              <Stack.Screen
+                name="DeliveryScheduleEditor"
+                options={{ gestureEnabled: Platform.OS === 'ios' }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={status === 'signedOut'}>
               <Stack.Screen name="signIn" />

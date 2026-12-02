@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Plus, Trash2 } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -66,7 +66,6 @@ const getUpdateError = (error: unknown) => {
 };
 
 export const DeliveryScheduleEditor = () => {
-  const router = useRouter();
   const theme = useTheme();
   const {
     account_id: accountParam,
@@ -331,11 +330,6 @@ export const DeliveryScheduleEditor = () => {
                     </View>
                   );
                 })}
-                <C.Buttons.Danger
-                  label="Go Back"
-                  isDisabled={submitting}
-                  onPress={() => router.back()}
-                />
                 <C.Buttons.Secondary
                   label="Add a product"
                   isDisabled={submitting || Boolean(submissionSuccess)}
