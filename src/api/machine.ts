@@ -45,7 +45,6 @@ const GetAllForAccounts = async (accounts: AccountInfo[], signal?: AbortSignal):
       if (after) seenCursors.add(after);
     } while (after);
   }
-  console.log('Linked machines:', linkedMachines);
   return linkedMachines;
 };
 

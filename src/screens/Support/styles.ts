@@ -15,6 +15,14 @@ export const styles = StyleSheet.create({
     gap: 12,
     paddingBottom: 8,
   },
+  deliveryEditorScroll: {
+    flexShrink: 1,
+    minHeight: 0,
+  },
+  deliveryEditorContent: {
+    gap: 12,
+    paddingBottom: 8,
+  },
   modalScroll: {
     flexShrink: 1,
     maxHeight: '100%',
@@ -25,6 +33,21 @@ export const styles = StyleSheet.create({
   },
   deliveryScheduleContent: {
     gap: 8,
+  },
+  deliveryProductRow: {
+    alignItems: 'center',
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    paddingTop: 10,
+  },
+  deliveryProductDetails: {
+    flex: 1,
+    gap: 2,
+  },
+  deliveryQuantityInput: {
+    textAlign: 'center',
+    width: 76,
   },
   request: {
     borderTopWidth: 1,

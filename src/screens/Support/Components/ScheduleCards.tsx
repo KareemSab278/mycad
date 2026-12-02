@@ -9,6 +9,7 @@ import type {
   DeliveryScheduleResponse,
 } from '../../../types';
 import { styles } from '../styles';
+const dev = process.env.NODE_ENV === 'development';
 
 const formatOrderDate = (yymmdd: number | null) => {
   if (yymmdd === null) return 'Not scheduled';
@@ -21,6 +22,28 @@ const formatScheduleDate = (value: string) => {
   return date ? `${date[3]}/${date[2]}/${date[1]}` : value;
 };
 
+const isDeliveryEditable = (yymmdd: number | null): boolean => {
+  if (dev) return true;
+  if (yymmdd === null) return false;
+
+  const date = String(yymmdd).padStart(6, '0');
+  const year = 2000 + Number(date.slice(0, 2));
+  const month = Number(date.slice(2, 4));
+  const day = Number(date.slice(4, 6));
+  const deliveryDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    deliveryDate.getUTCFullYear() !== year ||
+    deliveryDate.getUTCMonth() !== month - 1 ||
+    deliveryDate.getUTCDate() !== day
+  ) {
+    return false;
+  }
+
+  const today = new Date();
+  const todayDate = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const daysUntilDelivery = (deliveryDate.getTime() - todayDate) / 86_400_000;
+  return daysUntilDelivery > 3;
+};
 
 type DeliveryScheduleModalProps = {
   accountId: string;
@@ -46,7 +69,15 @@ export const DeliveryScheduleModal = ({
     schedule: DeliveryScheduleOrder[];
     error: string;
   } | null>(null);
+  const [editingOrderNo, setEditingOrderNo] = useState<number | null>(null);
+  const [quantities, setQuantities] = useState<string[]>([]);
   const theme = useTheme();
+
+  const closeSchedule = () => {
+    setEditingOrderNo(null);
+    setQuantities([]);
+    onClose();
+  };
 
   useEffect(() => {
     if (!visible || !accountId) return;
@@ -71,59 +102,161 @@ export const DeliveryScheduleModal = ({
   }, [accountId, visible]);
 
   const currentResult = result?.accountId === accountId ? result : null;
+  const editingOrder = currentResult?.schedule.find(
+    ({ header }) => header.order_no === editingOrderNo,
+  );
+  const quantitiesAreValid = Boolean(
+    editingOrder &&
+    quantities.length === editingOrder.items.length &&
+    quantities.every((quantity) => /^\d+$/.test(quantity) && Number.isSafeInteger(Number(quantity))),
+  );
+
+  const previewPost = () => {
+    if (!editingOrder || !quantitiesAreValid) return;
+
+    const postPreview = {
+      method: 'POST',
+      path: `/accounts/${accountId}/delivery-schedule`,
+      body: {
+        account_id: accountId,
+        order_no: editingOrder.header.order_no,
+        scheduled_yymmdd: editingOrder.header.scheduled_yymmdd,
+        products: editingOrder.items.map((item, index) => ({
+          product_no: item.product_no,
+          quantity: Number(quantities[index]),
+        })),
+      },
+    };
+    console.log(`Delivery schedule POST preview:\n${JSON.stringify(postPreview, null, 2)}`);
+  };
 
   return (
-    <C.Modal visible={visible} onClose={onClose}>
+    <C.Modal visible={visible} onClose={closeSchedule}>
       <View style={styles.modalContent}>
-        <C.Typography text="Delivery schedule" variant="title" />
-        {!accountId ? (
-          <C.Typography text="Select an account to see its delivery schedule." variant="caption" />
-        ) : !currentResult ? (
-          <C.Loader />
-        ) : currentResult.error ? (
-          <C.Typography text={currentResult.error} variant="caption" />
-        ) : currentResult.schedule.length === 0 ? (
-          <C.Typography text="No recent orders were found for this account." variant="caption" />
-        ) : (
+        {editingOrder ? (
           <ScrollView
-            nestedScrollEnabled
-            style={styles.deliveryScheduleScroll}
-            contentContainerStyle={styles.deliveryScheduleContent}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+            style={styles.deliveryEditorScroll}
+            contentContainerStyle={styles.deliveryEditorContent}
           >
-            {currentResult.schedule.map(({ header, items }) => {
-              const deliveredDate = header.delivered_yymmdd === null
-                ? null
-                : formatOrderDate(header.delivered_yymmdd);
-              return (
-                <View
-                  key={header.order_no}
-                  style={[styles.scheduleItem, { borderColor: theme.border }]}
-                >
-                  <C.Typography text={`Order ${header.order_no}`} variant="title" />
-                  <C.Typography
-                    text={`Scheduled ${formatOrderDate(header.scheduled_yymmdd)} · Route ${header.route_no}`}
-                    variant="body"
-                  />
-                  {deliveredDate ? (
-                    <C.Typography text={`Delivered ${deliveredDate}`} variant="caption" />
-                  ) : null}
-                  <C.Typography
-                    text={`${header.status_code} · ${header.qty_ordered} items · £${header.order_value.toFixed(2)}`}
-                    variant="caption"
-                  />
-                  {items.map((item, index) => (
-                    <C.Typography
-                      key={`${item.product_no}:${index}`}
-                      text={`${item.description} · ${item.qty_ordered} × £${item.unit_price.toFixed(2)}`}
-                      variant="caption"
-                    />
-                  ))}
+            <C.Typography text="Edit delivery schedule" variant="title" />
+            <C.Typography
+              text={`Order ${editingOrder.header.order_no} · Scheduled ${formatOrderDate(editingOrder.header.scheduled_yymmdd)}`}
+              variant="body"
+            />
+            <C.Typography
+              text="You can update quantities for products already on this delivery. Adding products will be available when a product catalog API is provided."
+              variant="caption"
+            />
+            {editingOrder.items.map((item, index) => (
+              <View
+                key={`${item.product_no}:${index}`}
+                style={[styles.deliveryProductRow, { borderColor: theme.border }]}
+              >
+                <View style={styles.deliveryProductDetails}>
+                  <C.Typography text={item.description} variant="body" />
+                  <C.Typography text={`Product ${item.product_no}`} variant="caption" />
                 </View>
-              );
-            })}
+                <C.TextField
+                  accessibilityLabel={`Quantity for ${item.description}`}
+                  label="Qty"
+                  keyboardType="number-pad"
+                  value={quantities[index] ?? ''}
+                  onChangeText={(value) => {
+                    setQuantities((current) => current.map((quantity, currentIndex) =>
+                      currentIndex === index ? value : quantity,
+                    ));
+                  }}
+                  style={[
+                    styles.deliveryQuantityInput,
+                    {
+                      backgroundColor: theme.backgroundElement,
+                      borderColor: theme.border,
+                      color: theme.text,
+                    },
+                  ]}
+                />
+              </View>
+            ))}
+            {!quantitiesAreValid ? (
+              <C.Typography
+                text="Enter a whole-number quantity of zero or more for every product."
+                variant="caption"
+              />
+            ) : null}
+            <C.Buttons.Primary
+              label="Preview POST payload in console"
+              isDisabled={!quantitiesAreValid}
+              onPress={previewPost}
+            />
+            <C.Buttons.Secondary
+              label="Cancel"
+              onPress={() => setEditingOrderNo(null)}
+            />
           </ScrollView>
+        ) : (
+          <>
+            <C.Typography text="Delivery schedule" variant="title" />
+            {!accountId ? (
+              <C.Typography text="Select an account to see its delivery schedule." variant="caption" />
+            ) : !currentResult ? (
+              <C.Loader />
+            ) : currentResult.error ? (
+              <C.Typography text={currentResult.error} variant="caption" />
+            ) : currentResult.schedule.length === 0 ? (
+              <C.Typography text="No recent orders were found for this account." variant="caption" />
+            ) : (
+              <ScrollView
+                nestedScrollEnabled
+                style={styles.deliveryScheduleScroll}
+                contentContainerStyle={styles.deliveryScheduleContent}
+              >
+                {currentResult.schedule.map(({ header, items }) => {
+                  const deliveredDate = header.delivered_yymmdd === null
+                    ? null
+                    : formatOrderDate(header.delivered_yymmdd);
+                  return (
+                    <View
+                      key={header.order_no}
+                      style={[styles.scheduleItem, { borderColor: theme.border }]}
+                    >
+                      <C.Typography text={`Order ${header.order_no}`} variant="title" />
+                      <C.Typography
+                        text={`Scheduled ${formatOrderDate(header.scheduled_yymmdd)} · Route ${header.route_no}`}
+                        variant="body"
+                      />
+                      {deliveredDate ? (
+                        <C.Typography text={`Delivered ${deliveredDate}`} variant="caption" />
+                      ) : null}
+                      <C.Typography
+                        text={`${header.status_code} · ${header.qty_ordered} items · £${header.order_value.toFixed(2)}`}
+                        variant="caption"
+                      />
+                      {items.map((item, index) => (
+                        <C.Typography
+                          key={`${item.product_no}:${index}`}
+                          text={`${item.description} · ${item.qty_ordered} × £${item.unit_price.toFixed(2)}`}
+                          variant="caption"
+                        />
+                      ))}
+                      {isDeliveryEditable(header.scheduled_yymmdd) ? (
+                        <C.Buttons.Secondary
+                          label="Edit the delivery schedule"
+                          onPress={() => {
+                            setQuantities(items.map((item) => String(item.qty_ordered)));
+                            setEditingOrderNo(header.order_no);
+                          }}
+                        />
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            )}
+            <C.Buttons.Secondary label="Close" onPress={closeSchedule} />
+          </>
         )}
-        <C.Buttons.Secondary label="Close" onPress={onClose} />
       </View>
     </C.Modal>
   );
