@@ -26,6 +26,7 @@ export const Home = ({ onNavigate }: HomeProps) => {
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [accountError, setAccountError] = useState('');
+  const [accountModalVisible, setAccountModalVisible] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -127,12 +128,14 @@ export const Home = ({ onNavigate }: HomeProps) => {
         contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 76 }}
       >
         <C.Typography text="Home" variant="heading" />
-        <HomeQuickLinks onNavigate={onNavigate}/>
+        <HomeQuickLinks onNavigate={onNavigate} onOpenAccountModal={() => setAccountModalVisible(true)} />
         <C.StatusAlerts />
       </C.Container>
 
       <View pointerEvents="box-none" style={styles.userButton}>
         <C.UserModal
+          visible={accountModalVisible}
+          onVisibleChange={setAccountModalVisible}
           email={profile?.email ?? ''}
           accountNames={accounts.map(account => account.company_name)}
           signingOut={signingOut}

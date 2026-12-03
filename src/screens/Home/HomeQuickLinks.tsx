@@ -14,9 +14,10 @@ export type HomeQuickLinkRoute = 'Machines' | 'Access' | 'Support';
 
 type Props = {
   onNavigate: (destination: HomeQuickLinkRoute) => void;
+  onOpenAccountModal: () => void;
 };
 
-export const HomeQuickLinks = ({ onNavigate }: Props) => {
+export const HomeQuickLinks = ({ onNavigate, onOpenAccountModal }: Props) => {
   const theme = useTheme();
   const links = [
     {
@@ -30,6 +31,12 @@ export const HomeQuickLinks = ({ onNavigate }: Props) => {
       description: 'Review service activity for your machines.',
       Icon: BellRing,
       onPress: () => onNavigate('Machines'),
+    },
+    {
+      title: 'View my account',
+      description: 'View your account information or sign out.',
+      Icon: ShieldUser,
+      onPress: onOpenAccountModal,
     },
     {
       title: 'Support actions',

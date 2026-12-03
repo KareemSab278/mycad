@@ -6,6 +6,8 @@ import { Modal } from '../Modal/Modal';
 import { Typography } from '../Typography/Typography';
 
 type UserModalProps = {
+  visible: boolean;
+  onVisibleChange: (visible: boolean) => void;
   email: string;
   accountNames?: string[];
   signingOut: boolean;
@@ -14,20 +16,21 @@ type UserModalProps = {
 };
 
 export const UserModal = ({
+  visible,
+  onVisibleChange,
   email,
   accountNames,
   signingOut,
   signOutError,
   onSignOut,
 }: UserModalProps) => {
-  const [visible, setVisible] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const theme = useTheme();
   const initial = email.trim().charAt(0).toUpperCase() || '?';
 
   const closeModal = () => {
     if (signingOut) return;
-    setVisible(false);
+    onVisibleChange(false);
     setConfirmingSignOut(false);
   };
 
@@ -37,7 +40,7 @@ export const UserModal = ({
         accessibilityRole="button"
         accessibilityLabel="Open signed-in account details"
         accessibilityHint="Shows account details and sign-out options"
-        onPress={() => setVisible(true)}
+        onPress={() => onVisibleChange(true)}
         label={initial}
       />
 
