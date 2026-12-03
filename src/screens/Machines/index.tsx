@@ -2,9 +2,10 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Account, Machine } from '../../api';
+import { Machine } from '../../api';
 import * as C from '../../components';
 import { createIdempotencyKey } from '../../helpers/idempotency';
+import { useAccountSelection } from '../../hooks/account-selection-context';
 import { useTheme } from '../../hooks/use-theme';
 import type {
   MachineRefundRequestInput,
@@ -42,9 +43,15 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
     ?? (Array.isArray(routeAccountId) ? routeAccountId[0] : routeAccountId);
   const requestedMachineId = machineSelection?.machineId
     ?? (Array.isArray(routeMachineId) ? routeMachineId[0] : routeMachineId);
+  const {
+    accounts,
+    selectedAccount,
+    selectedAccountId,
+    setSelectedAccountId,
+    loadingAccounts,
+    accountError,
+  } = useAccountSelection();
   const [machines, setMachines] = useState<AccountMachine[]>([]);
-  const [selectedAccount, setSelectedAccount] = useState('');
-  const [selectedModel, setSelectedModel] = useState('');
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [activeMachineId, setActiveMachineId] = useState('');
   const [requestMachineId, setRequestMachineId] = useState('');
@@ -65,7 +72,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
   const [submitting, setSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [accountError, setAccountError] = useState('');
+  const [machineError, setMachineError] = useState('');
   const pendingSubmission = useRef<{
     fingerprint: string;
     key: string;
@@ -77,16 +84,24 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
     scrollRef.current = scrollView;
   };
 
+  const requestedAccount = accounts.find((account) => account.account_id === requestedAccountId);
+  const activeAccount = requestedAccount ?? selectedAccount;
+
   useEffect(() => {
+    if (requestedAccount && requestedAccount.account_id !== selectedAccountId) {
+      setSelectedAccountId(requestedAccount.account_id);
+    }
+  }, [requestedAccount, selectedAccountId, setSelectedAccountId]);
+
+  useEffect(() => {
+    if (loadingAccounts) return;
+    if (accountError || !activeAccount) return;
+
     let active = true;
 
     const loadMachines = async () => {
       try {
-        const accounts = await Account.GetAll();
-        const matchingAccounts = requestedAccountId
-          ? accounts.filter((account) => account.account_id === requestedAccountId)
-          : accounts;
-        const accountMachines = await Machine.GetAllForAccounts(matchingAccounts);
+        const accountMachines = await Machine.GetAllForAccounts([activeAccount]);
 
         if (active) {
           setMachines(accountMachines);
@@ -99,21 +114,25 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
         }
       } catch (error) {
         console.error('Unable to load installed machine data:', error);
-        if (active) setAccountError('Unable to load your machines. Please try again later.');
+        if (active) setMachineError('Unable to load your machines. Please try again later.');
       } finally {
         if (active) setLoading(false);
       }
     };
 
-    void loadMachines();
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setLoading(true);
+      setMachineError('');
+      return loadMachines();
+    });
     return () => {
       active = false;
     };
-  }, [requestedAccountId, requestedMachineId]);
+  }, [activeAccount, accountError, loadingAccounts, requestedMachineId]);
 
   const activeMachine = machines.find((entry) => getMachineKey(entry) === activeMachineId) ?? machines[0];
   const requestMachine = machines.find((entry) => getMachineKey(entry) === requestMachineId) ?? activeMachine;
-  const showFilters = machines.length > 9;
   const machineKey = activeMachine ? getMachineKey(activeMachine) : undefined;
   const historyMachineId = activeMachine?.machine.machine_id;
   const historyAccountId = activeMachine?.account.account_id;
@@ -268,7 +287,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
     }
   };
 
-  if (loading) return <C.Loader />;
+  if (loadingAccounts || (activeAccount && loading)) return <C.Loader />;
 
   return (
     <>
@@ -282,22 +301,12 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
 
 
 
-          {accountError ? (
-            <C.Alert tone="error" title="Machines unavailable" message={accountError} />
+          {accountError || machineError ? (
+            <C.Alert tone="error" title="Machines unavailable" message={accountError || machineError} />
           ) : machines.length === 0 ? (
             <C.Typography text="No installed machines are available for this account." variant="caption" />
           ) : (
             <>
-              <C.AccountSelector
-                mode="machines"
-                machines={machines}
-                selectedAccount={selectedAccount}
-                setSelectedAccount={setSelectedAccount}
-                showFilters={showFilters}
-                selectedModel={selectedModel}
-                setSelectedModel={setSelectedModel}
-              />
-
               {activeMachine ? (
                 <>
                   <Link href={`/Machines#${getMachineKey(activeMachine)}`} asChild>
@@ -329,8 +338,6 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
               <MachineGrid
                 machines={machines}
                 selectedMachineKey={machineKey}
-                selectedAccount={selectedAccount}
-                selectedModel={selectedModel}
                 pendingServiceMachineKey={pendingServiceMachineKey}
                 onMachinePress={(entry) => {
                   setActiveMachineId(getMachineKey(entry));

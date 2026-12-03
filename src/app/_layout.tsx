@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertProvider } from '../components/Alert/Alert';
+import { AccountSelectionProvider } from '../hooks/account-selection-context';
 import { AuthProvider, useAuth } from '../hooks/auth-context';
 import { ColorSchemeProvider } from '../hooks/color-scheme-context';
 import { useColorScheme } from '../hooks/use-color-scheme';
@@ -84,6 +85,18 @@ const AppNavigation = () => {
   );
 };
 
+const AuthenticatedNavigation = () => {
+  const { status } = useAuth();
+
+  return status === 'signedIn' ? (
+    <AccountSelectionProvider>
+      <AppNavigation />
+    </AccountSelectionProvider>
+  ) : (
+    <AppNavigation />
+  );
+};
+
 export const TabLayout = () => (
   <ColorSchemeProvider>
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -91,7 +104,7 @@ export const TabLayout = () => (
         <HeroUINativeProvider>
           <AlertProvider>
             <AuthProvider>
-              <AppNavigation />
+              <AuthenticatedNavigation />
             </AuthProvider>
           </AlertProvider>
         </HeroUINativeProvider>

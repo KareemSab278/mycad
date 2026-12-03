@@ -2,9 +2,10 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Account, Auth, Machine, User } from '../../api';
+import { Auth, User } from '../../api';
 import { useAuth } from '../../hooks/auth-context';
-import type { AccountInfo, LinkedMachine, Profile } from '../../types';
+import { useAccountSelection } from '../../hooks/account-selection-context';
+import type { Profile } from '../../types';
 import * as C from './../../components';
 import { HomeQuickLinks, type HomeQuickLinkRoute } from './HomeQuickLinks';
 
@@ -17,21 +18,20 @@ type HomeProps = {
 export const Home = ({ onNavigate }: HomeProps) => {
   const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [accounts, setAccounts] = useState<AccountInfo[]>([]);
-  const [selectedAccountId, setSelectedAccountId] = useState('');
-  const [machineResult, setMachineResult] = useState<{
-    accountId: string;
-    machines: LinkedMachine[];
-    error: string;
-  } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [accountError, setAccountError] = useState('');
   const [accountModalVisible, setAccountModalVisible] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const alertsOffset = useRef(0);
   const { setStatus } = useAuth();
+  const {
+    accounts,
+    selectedAccountId,
+    setSelectedAccountId,
+    loadingAccounts,
+    accountError,
+  } = useAccountSelection();
   const router = useRouter();
 
   useEffect(() => {
@@ -39,18 +39,10 @@ export const Home = ({ onNavigate }: HomeProps) => {
 
     const loadHome = async () => {
       try {
-        const [user, linkedAccounts] = await Promise.all([
-          User.GetInfo(),
-          Account.GetAll(),
-        ]);
-        if (active) {
-          setProfile(user);
-          setAccounts(linkedAccounts);
-          setSelectedAccountId(linkedAccounts[0]?.account_id ?? '');
-        }
+        const user = await User.GetInfo();
+        if (active) setProfile(user);
       } catch (error) {
-        console.error('Unable to load home account information:', error);
-        if (active) setAccountError('Unable to load your account information. Please try again later.');
+        console.error('Unable to load signed-in user information:', error);
       } finally {
         if (active) setLoading(false);
       }
@@ -61,39 +53,6 @@ export const Home = ({ onNavigate }: HomeProps) => {
       active = false;
     };
   }, []);
-
-  const selectedAccount = accounts.find((account) => account.account_id === selectedAccountId);
-  const selectedMachineResult = machineResult?.accountId === selectedAccountId ? machineResult : null;
-
-  useEffect(() => {
-    if (!selectedAccount) return;
-
-    let active = true;
-    void Machine.GetAllForAccounts([selectedAccount])
-      .then((linkedMachines) => {
-        if (active) {
-          setMachineResult({
-            accountId: selectedAccount.account_id,
-            machines: linkedMachines,
-            error: '',
-          });
-        }
-      })
-      .catch((error: unknown) => {
-        console.error('Unable to load installed machines:', error);
-        if (active) {
-          setMachineResult({
-            accountId: selectedAccount.account_id,
-            machines: [],
-            error: 'Unable to load machines for this account. Please try again later.',
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [selectedAccount]);
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -128,6 +87,13 @@ export const Home = ({ onNavigate }: HomeProps) => {
         contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 76 }}
       >
         <C.Typography text="Home" variant="heading" />
+        <C.AccountSelector
+          loadingAccount={loadingAccounts}
+          accountError={accountError}
+          accounts={accounts}
+          selectedAccountId={selectedAccountId}
+          changeAccount={setSelectedAccountId}
+        />
         <HomeQuickLinks onNavigate={onNavigate} onOpenAccountModal={() => setAccountModalVisible(true)} />
         <C.StatusAlerts />
       </C.Container>

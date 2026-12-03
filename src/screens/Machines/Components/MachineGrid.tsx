@@ -11,8 +11,6 @@ type Props = {
   machines: AccountMachine[];
   onMachinePress: (entry: AccountMachine) => void;
   selectedMachineKey?: string;
-  selectedAccount: string;
-  selectedModel: string;
   pendingServiceMachineKey?: string;
 };
 
@@ -94,11 +92,10 @@ export const MachineGrid = ({
   machines,
   onMachinePress,
   selectedMachineKey,
-  selectedAccount,
-  selectedModel,
   pendingServiceMachineKey,
 }: Props) => {
   const [machineSearch, setMachineSearch] = useState('');
+  const [selectedModel, setSelectedModel] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scanAlert, setScanAlert] = useState<{
     id: number;
@@ -111,6 +108,9 @@ export const MachineGrid = ({
   const theme = useTheme();
   const imageBaseUrl = process.env.EXPO_PUBLIC_MACHINE_IMAGE_URL?.replace(/\/+$/, '');
   const showFilters = machines.length > 9;
+  const modelFilters = [...new Set(
+    machines.map(({ machine }) => machine.model_code.trim() || 'Unknown model'),
+  )].sort((first, second) => first.localeCompare(second));
 
   useEffect(() => {
     if (scannerOpen && permission?.status === 'undetermined') {
@@ -160,8 +160,6 @@ export const MachineGrid = ({
   };
 
   const visibleMachines = machines.filter(({ account, machine }) => {
-    if (!showFilters) return true;
-
     const model = machine.model_code.trim() || 'Unknown model';
     const matchesModel = !selectedModel || selectedModel === model;
     const searchableText = [
@@ -171,12 +169,24 @@ export const MachineGrid = ({
       account.company_name,
     ].join(' ').toLowerCase();
 
-    return matchesModel && searchableText.includes(machineSearch.trim().toLowerCase()) && (!selectedAccount || selectedAccount === account.account_id);
+    return matchesModel
+      && (!showFilters || searchableText.includes(machineSearch.trim().toLowerCase()));
   });
 
   return (
     <View style={styles.machineGridContainer}>
-
+      {modelFilters.length > 1 ? (
+        <C.Selector
+          label="Filter by model"
+          placeholder="All models"
+          options={[
+            { label: 'All models', value: '' },
+            ...modelFilters.map((model) => ({ label: model, value: model })),
+          ]}
+          value={selectedModel}
+          onValueChange={setSelectedModel}
+        />
+      ) : null}
       <View style={styles.machineSearchRow}>
         <View style={styles.machineSearchField}>
           <C.SearchField

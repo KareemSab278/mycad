@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Account, Site } from '../../api';
+import { Site } from '../../api';
 import * as C from '../../components';
 import { createIdempotencyKey } from '../../helpers/idempotency';
-import type { AccountInfo, BreakPeriod, Day, RuleType, Rule as SiteAccessRule } from '../../types';
+import { useAccountSelection } from '../../hooks/account-selection-context';
+import type { BreakPeriod, Day, RuleType, Rule as SiteAccessRule } from '../../types';
 import { SiteAccessRules } from './Components';
 import { Helper as H } from './helpers';
 import { ClosedDatesEditor, InformationEditor, OpeningHoursEditor, StaffChangesEditor } from './RuleEditors';
@@ -13,10 +14,12 @@ import { styles } from './styles';
 export const Access = () => {
   const { width } = useWindowDimensions();
   const wide = width >= 800;
-  const [accounts, setAccounts] = useState<AccountInfo[]>([]);
-  const [selectedAccountId, setSelectedAccountId] = useState('');
-  const [loadingAccounts, setLoadingAccounts] = useState(true);
-  const [accountError, setAccountError] = useState('');
+  const {
+    selectedAccount,
+    selectedAccountId,
+    loadingAccounts,
+    accountError,
+  } = useAccountSelection();
   const [ruleType, setRuleType] = useState<RuleType | null>(null);
   const [fromDate, setFromDate] = useState(() => new Date());
   const [untilDate, setUntilDate] = useState(() => new Date());
@@ -47,33 +50,7 @@ export const Access = () => {
   const ruleLoadRequest = useRef(0);
 
   useEffect(() => {
-    let active = true;
-
-    const loadAccounts = async () => {
-      try {
-        const linkedAccounts = await Account.GetAll();
-        if (active) {
-          setAccounts(linkedAccounts);
-          setSelectedAccountId(linkedAccounts[0]?.account_id ?? '');
-        }
-      } catch (error) {
-        console.error('Unable to load linked accounts:', error);
-        if (active) setAccountError('Unable to load your linked accounts. Please try again later.');
-      } finally {
-        if (active) setLoadingAccounts(false);
-      }
-    };
-
-    void loadAccounts();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const selectedAccount = accounts.find((account) => account.account_id === selectedAccountId);
-
-  useEffect(() => {
-    if (!selectedAccountId) return;
+    if (loadingAccounts || accountError || !selectedAccountId) return;
 
     const controller = new AbortController();
     let active = true;
@@ -98,7 +75,7 @@ export const Access = () => {
       active = false;
       controller.abort();
     };
-  }, [reloadRules, selectedAccountId]);
+  }, [accountError, loadingAccounts, reloadRules, selectedAccountId]);
 
   const resetForm = () => {
     ruleLoadRequest.current += 1;
@@ -268,17 +245,14 @@ export const Access = () => {
       <C.Container style={styles.page} keyboardShouldPersistTaps="handled">
         <C.Typography text="Site Settings" variant="heading" />
 
-        <C.AccountSelector
-          loadingAccount={loadingAccounts}
-          accountError={accountError}
-          accounts={accounts}
-          selectedAccountId={selectedAccountId}
-          changeAccount={setSelectedAccountId}
-        />
+        {accountError ? (
+          <C.Alert tone="error" title="Accounts unavailable" message={accountError} />
+        ) : null}
 
         <C.Box title={'Current Rules'}>
-
-          {selectedAccount && (
+          {loadingAccounts ? (
+            <C.Loader />
+          ) : selectedAccount ? (
             <SiteAccessRules
               rules={rules}
               loading={loadingRules}
@@ -294,6 +268,8 @@ export const Access = () => {
                 pendingWrite.current = null;
               }}
             />
+          ) : accountError ? null : (
+            <C.Typography text="No linked business accounts were found." variant="caption" />
           )}
         </C.Box>
 

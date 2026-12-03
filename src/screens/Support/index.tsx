@@ -2,10 +2,11 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Account, Machine } from '../../api';
+import { Machine } from '../../api';
 import * as C from '../../components';
 import { createIdempotencyKey } from '../../helpers/idempotency';
-import type { AccountInfo, LinkedMachine } from '../../types';
+import { useAccountSelection } from '../../hooks/account-selection-context';
+import type { LinkedMachine } from '../../types';
 import { InvoiceHistoryModal } from '../Home/InvoiceHistoryModal';
 import { AccountMaintenanceCard } from '../Machines/Components/AccountMaintenanceCard';
 import { ServiceHistoryModal } from '../Machines/Components/ServiceHistoryModal';
@@ -21,10 +22,13 @@ import { styles } from './styles';
 export const Support = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [accounts, setAccounts] = useState<AccountInfo[]>([]);
-  const [selectedAccountId, setSelectedAccountId] = useState('');
-  const [accountError, setAccountError] = useState('');
-  const [loadingAccount, setLoadingAccount] = useState(true);
+  const {
+    accounts,
+    selectedAccount,
+    selectedAccountId,
+    loadingAccounts: loadingAccount,
+    accountError,
+  } = useAccountSelection();
   const [machineResult, setMachineResult] = useState<{
     accountId: string;
     machines: LinkedMachine[];
@@ -44,46 +48,24 @@ export const Support = () => {
   const pendingSubmission = useRef<{ fingerprint: string; key: string } | null>(null);
 
   useEffect(() => {
-    let active = true;
-
-    const loadAccounts = async () => {
-      try {
-        const accounts = await Account.GetAll();
-
-        if (active) {
-          setAccounts(accounts);
-          setSelectedAccountId(accounts[0]?.account_id ?? '');
-        }
-      } catch (error) {
-        console.error('Unable to load support accounts:', error);
-        if (active) setAccountError('Unable to load your signed-in account details. Please try again later.');
-      } finally {
-        if (active) setLoadingAccount(false);
-      }
-    };
-
-    void loadAccounts();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    const account = accounts.find((item) => item.account_id === selectedAccountId);
-    if (!account) return;
+    if (!selectedAccount) return;
 
     const controller = new AbortController();
     let active = true;
 
-    void Machine.GetAllForAccounts([account], controller.signal)
+    void Machine.GetAllForAccounts([selectedAccount], controller.signal)
       .then((machines) => {
-        if (active) setMachineResult({ accountId: account.account_id, machines, error: '' });
+        if (active) setMachineResult({
+          accountId: selectedAccount.account_id,
+          machines,
+          error: '',
+        });
       })
       .catch((error: unknown) => {
         if (active) {
           console.error('Unable to load machines for support request:', error);
           setMachineResult({
-            accountId: account.account_id,
+            accountId: selectedAccount.account_id,
             machines: [],
             error: 'Unable to load machines for this account. Please try again later.',
           });
@@ -94,7 +76,7 @@ export const Support = () => {
       active = false;
       controller.abort();
     };
-  }, [accounts, selectedAccountId]);
+  }, [selectedAccount]);
 
   const currentMachineResult = machineResult?.accountId === selectedAccountId
     ? machineResult
@@ -103,12 +85,6 @@ export const Support = () => {
   const machines = accountMachines.map(({ machine }) => machine);
   const loadingMachines = Boolean(selectedAccountId && !currentMachineResult);
   const machineError = currentMachineResult?.error ?? '';
-
-  const changeAccount = (accountId: string) => {
-    setSelectedAccountId(accountId);
-    setMachineId('');
-    setSubmissionError('');
-  };
 
   const editDeliveryOrder = (orderNo: number) => {
     setDeliveryScheduleVisible(false);
@@ -190,9 +166,7 @@ export const Support = () => {
       <SupportRequestModal
         visible={helpModalVisible}
         onClose={() => setHelpModalVisible(false)}
-        accounts={accounts}
         selectedAccountId={selectedAccountId}
-        onAccountChange={changeAccount}
         machines={machines}
         loadingMachines={loadingMachines}
         machineError={machineError}
@@ -227,14 +201,6 @@ export const Support = () => {
           <View style={styles.header}>
             <C.Typography text="Support & billing" variant="heading" />
           </View>
-
-          <C.AccountSelector
-            loadingAccount={loadingAccount}
-            accountError={accountError}
-            accounts={accounts}
-            selectedAccountId={selectedAccountId}
-            changeAccount={changeAccount}
-          />
 
           <CareScheduleCard accountId={selectedAccountId} />
 

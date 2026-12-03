@@ -1,15 +1,13 @@
 import { View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import * as C from '../../../components';
-import type { AccountInfo, Machine } from '../../../types';
+import type { Machine } from '../../../types';
 import { styles } from '../styles';
 
 type Props = {
   visible: boolean;
   onClose: () => void;
-  accounts: AccountInfo[];
   selectedAccountId: string;
-  onAccountChange: (value: string) => void;
   machines: Machine[];
   loadingMachines: boolean;
   machineError: string;
@@ -31,9 +29,7 @@ type Props = {
 export const SupportRequestModal = ({
   visible,
   onClose,
-  accounts,
   selectedAccountId,
-  onAccountChange,
   machines,
   loadingMachines,
   machineError,
@@ -63,28 +59,16 @@ export const SupportRequestModal = ({
     >
       <C.Typography text="Ask for help" variant="title" />
       <C.Typography
-        text="Choose the account and machine, optionally add a contact number, and describe the issue. Your caller name and email come from your signed-in session."
+        text="Choose a machine for your selected account, optionally add a contact number, and describe the issue. Your caller name and email come from your signed-in session."
         variant="caption"
       />
       {accountError ? (
         <C.Alert tone="error" title="Account unavailable" message={accountError} />
       ) : loadingAccount ? (
         <C.Loader />
-      ) : accounts.length === 0 ? (
+      ) : !selectedAccountId ? (
         <C.Typography text="No linked business accounts were found." variant="caption" />
-      ) : (
-        <View pointerEvents={submitting ? 'none' : 'auto'}>
-          <C.Selector
-            label="Account"
-            options={accounts.map((account) => ({
-              label: account.company_name,
-              value: account.account_id,
-            }))}
-            value={selectedAccountId}
-            onValueChange={onAccountChange}
-          />
-        </View>
-      )}
+      ) : null}
       {machineError ? (
         <C.Alert tone="error" title="Machines unavailable" message={machineError} />
       ) : loadingMachines ? (
