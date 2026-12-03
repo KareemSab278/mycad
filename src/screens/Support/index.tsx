@@ -228,29 +228,13 @@ export const Support = () => {
             <C.Typography text="Support & billing" variant="heading" />
           </View>
 
-          <C.Box title="Select an account">
-            {loadingAccount ? (
-              <C.Loader />
-            ) : accountError ? (
-              <C.Typography text={accountError} variant="caption" />
-            ) : accounts.length === 0 ? (
-              <C.Typography text="No linked business accounts were found." variant="caption" />
-            ) : accounts.length > 1 ? (
-              <C.Selector
-                options={accounts.map((account) => ({
-                  label: account.company_name,
-                  value: account.account_id,
-                }))}
-                value={selectedAccountId}
-                onValueChange={changeAccount}
-              />
-            ) : (
-              <C.Typography
-                text={`${accounts[0].account_id} · ${accounts[0].company_name}`}
-                variant="caption"
-              />
-            )}
-          </C.Box>
+          <C.AccountSelector
+            loadingAccount={loadingAccount}
+            accountError={accountError}
+            accounts={accounts}
+            selectedAccountId={selectedAccountId}
+            changeAccount={changeAccount}
+          />
 
           <CareScheduleCard accountId={selectedAccountId} />
 

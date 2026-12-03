@@ -1,3 +1,4 @@
+export * from './AccountSelector/AccountSelector';
 export * from './Alert/Alert';
 export * from './Box/Box';
 export * from './Buttons/Buttons';
@@ -13,11 +14,11 @@ export * from './Loader/Loader';
 export * from './Menu/Menu';
 export * from './Modal/Modal';
 export * from './SearchField/SearchField';
-export * from './StatusAlerts/StatusAlerts';
 export * from './Selector/Selector';
 export * from './Separator/Separator';
 export * from './Skeleton/Skeleton';
 export * from './Slider/Slider';
+export * from './StatusAlerts/StatusAlerts';
 export * from './Tabs/Tabs';
 export * from './TagGroup/TagGroup';
 export * from './TextArea/TextArea';

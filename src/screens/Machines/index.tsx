@@ -19,7 +19,6 @@ import {
   MachineRequestModal,
   ServiceRequestsCard,
 } from './Components';
-import { MachineFilters } from './Components/MachineFilters';
 import { Helper as H } from './helpers';
 import { styles } from './styles';
 
@@ -115,8 +114,6 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
   const activeMachine = machines.find((entry) => getMachineKey(entry) === activeMachineId) ?? machines[0];
   const requestMachine = machines.find((entry) => getMachineKey(entry) === requestMachineId) ?? activeMachine;
   const showFilters = machines.length > 9;
-  const modelFilters = [...new Set(machines.map(({ machine }) => machine.model_code.trim() || 'Unknown model'))]
-    .sort((first, second) => first.localeCompare(second));
   const machineKey = activeMachine ? getMachineKey(activeMachine) : undefined;
   const historyMachineId = activeMachine?.machine.machine_id;
   const historyAccountId = activeMachine?.account.account_id;
@@ -291,12 +288,12 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
             <C.Typography text="No installed machines are available for this account." variant="caption" />
           ) : (
             <>
-              <MachineFilters
-                showFilters={showFilters}
+              <C.AccountSelector
+                mode="machines"
                 machines={machines}
                 selectedAccount={selectedAccount}
                 setSelectedAccount={setSelectedAccount}
-                modelFilters={modelFilters}
+                showFilters={showFilters}
                 selectedModel={selectedModel}
                 setSelectedModel={setSelectedModel}
               />
@@ -328,7 +325,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
                 </>
               ) : null}
 
-              
+
               <MachineGrid
                 machines={machines}
                 selectedMachineKey={machineKey}

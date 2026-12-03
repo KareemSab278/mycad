@@ -268,42 +268,13 @@ export const Access = () => {
       <C.Container style={styles.page} keyboardShouldPersistTaps="handled">
         <C.Typography text="Site Settings" variant="heading" />
 
-        <C.Box title="Select an account">
-          {accountError ? (
-            <C.Alert tone="error" title="Accounts unavailable" message={accountError} />
-          ) : loadingAccounts ? (
-            <C.Loader />
-          ) : accounts.length ? (
-            selectedAccount ? (
-              <>
-                {accounts.length > 1 ? (
-                  <C.Selector
-                    placeholder="No account selected"
-                    options={accounts.map((account) => ({
-                      label: account.company_name,
-                      value: account.account_id,
-                    }))}
-                    value={selectedAccountId}
-                    onValueChange={(accountId) => {
-                      if (savingRule || deleting) return;
-                      setSelectedAccountId(accountId);
-                      resetForm();
-                      setRules([]);
-                      setRulesError('');
-                      setLoadingRules(true);
-                      setLoadingRuleId('');
-                      setDeletingRule(null);
-                      pendingWrite.current = null;
-                      setSaveNotice(0);
-                    }}
-                  />
-                ) : null}
-              </>
-            ) : null
-          ) : (
-            <C.Typography text="No linked accounts were found." variant="caption" />
-          )}
-        </C.Box>
+        <C.AccountSelector
+          loadingAccount={loadingAccounts}
+          accountError={accountError}
+          accounts={accounts}
+          selectedAccountId={selectedAccountId}
+          changeAccount={setSelectedAccountId}
+        />
 
         <C.Box title={'Current Rules'}>
 
@@ -328,7 +299,7 @@ export const Access = () => {
 
         <C.Box
           title={selectedAccount ? 'Edit Access Rules' : 'Select a site to edit access rules'}
-          description={`Keep access rules for ${selectedAccount ? selectedAccount.company_name  : 'selected sites'} up to date so our operators know when they can visit.`}
+          description={`Keep access rules for ${selectedAccount ? selectedAccount.company_name : 'selected sites'} up to date so our operators know when they can visit.`}
         >
           {selectedAccount && (
             H.ruleTypes.length > 0 && (

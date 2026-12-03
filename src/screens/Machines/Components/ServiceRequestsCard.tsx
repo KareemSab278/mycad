@@ -24,6 +24,10 @@ export const ServiceRequestsCard = ({ machineId, requests, borderColor, loading,
           <View style={styles.headingText}>
             <C.Typography text={request.summary} variant="body" />
             <C.Typography
+              text={request.description}
+              variant="caption"
+            />
+            <C.Typography
               text={`${request.service_call_id} · ${request.reported_date === '0' ? 'Date not recorded' : request.reported_date}`}
               variant="caption"
             />
