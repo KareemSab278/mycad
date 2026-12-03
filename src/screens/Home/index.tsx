@@ -117,9 +117,6 @@ export const Home = ({ onNavigate }: HomeProps) => {
   };
 
   const topPadding = insets.top + 12;
-  const scrollToAlerts = () => {
-    scrollRef.current?.scrollTo({ y: alertsOffset.current, animated: true });
-  };
 
   if (loading) return <C.Loader />;
 
@@ -130,7 +127,7 @@ export const Home = ({ onNavigate }: HomeProps) => {
         contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 76 }}
       >
         <C.Typography text="Home" variant="heading" />
-        <HomeQuickLinks onNavigate={onNavigate} onViewAlerts={scrollToAlerts} />
+        <HomeQuickLinks onNavigate={onNavigate}/>
         <C.StatusAlerts />
       </C.Container>
 

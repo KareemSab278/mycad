@@ -109,7 +109,7 @@ export const StatusAlerts = () => {
 
       {alerts && activeCategories.length === 0 && !loading && !error ? (
         <C.Box title="Account status alerts">
-          <C.Typography text="No status alerts right now." variant="body" />
+          <C.Typography text="Nothing here today!" variant="body" />
         </C.Box>
       ) : null}
     </>

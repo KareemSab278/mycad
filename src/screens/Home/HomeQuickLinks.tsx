@@ -2,10 +2,9 @@ import {
   BellRing,
   CalendarDays,
   ChevronRight,
-  CircleAlert,
   MessageCircleText,
   PcCase,
-  ShieldUser,
+  ShieldUser
 } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import * as C from '../../components';
@@ -15,10 +14,9 @@ export type HomeQuickLinkRoute = 'Machines' | 'Access' | 'Support';
 
 type Props = {
   onNavigate: (destination: HomeQuickLinkRoute) => void;
-  onViewAlerts: () => void;
 };
 
-export const HomeQuickLinks = ({ onNavigate, onViewAlerts }: Props) => {
+export const HomeQuickLinks = ({ onNavigate }: Props) => {
   const theme = useTheme();
   const links = [
     {
@@ -32,12 +30,6 @@ export const HomeQuickLinks = ({ onNavigate, onViewAlerts }: Props) => {
       description: 'Review service activity for your machines.',
       Icon: BellRing,
       onPress: () => onNavigate('Machines'),
-    },
-    {
-      title: 'Critical account alerts',
-      description: 'Check important updates for your accounts.',
-      Icon: CircleAlert,
-      onPress: onViewAlerts,
     },
     {
       title: 'Support actions',
