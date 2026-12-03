@@ -56,7 +56,9 @@ export const AccountMaintenanceCard = ({
   const currentResult = result?.accountId === selectedAccountId ? result : null;
 
   return (
-    <C.Box title={`Latest maintenance${selectedAccountId ? ` on ${selectedAccountId}` : ''}`}>
+    <C.Box title={`Latest maintenance on ${selectedAccountId ? `${selectedAccountId}` : ''}`}
+    description="Showing maintenance over the last year"
+    >
       {!selectedAccountId ? (
         <C.Typography text="Choose an account above to see its maintenance history." variant="caption" />
       ) : !currentResult ? (
@@ -77,10 +79,14 @@ export const AccountMaintenanceCard = ({
               style={[styles.requestRow, { borderColor: theme.border }]}
             >
               <C.Typography text={`${item.machine_id} - ${item.site || 'Site unavailable'}`} variant="title" />
-              <C.Typography
-                text={item.description || 'No description available'}
+              {item.summary && item.summary.trim() !== '' && <C.Typography
+                text={item.summary}
                 variant="body"
-              />
+              />}
+              {item.description && item.description.trim() !== '' && <C.Typography
+                text={item.description}
+                variant="body"
+              />}
               <C.Typography
                 text={item.date ? `${item.date.slice(0, 4)}-${item.date.slice(4, 6)}-${item.date.slice(6, 8)}` : 'Date unavailable'}
                 variant="caption"

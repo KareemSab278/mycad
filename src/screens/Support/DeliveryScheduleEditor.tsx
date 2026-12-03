@@ -294,7 +294,6 @@ export const DeliveryScheduleEditor = () => {
                         </View>
                         <C.TextField
                           accessibilityLabel={`Quantity for ${productName}`}
-                          label="Qty"
                           keyboardType="number-pad"
                           maxLength={5}
                           editable={!submitting && !submissionSuccess}

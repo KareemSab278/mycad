@@ -46,6 +46,7 @@ export type AccountMaintenanceRecord = {
   date: string | null;
   site: string | null;
   description: string | null;
+  summary: string;
   delivery_schedule: DeliverySchedule[];
 };
 
