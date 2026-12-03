@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { StatusAlerts as StatusAlertsApi } from '../../api';
 import { useTheme } from '../../hooks/use-theme';
 import type { InAppStatusAlerts } from '../../types';
@@ -65,31 +65,35 @@ export const StatusAlerts = () => {
   );
 
   return (
-    <C.Box title="Account status alerts" description="Below are latest updates on your accounts">
-      {loading ? <C.Typography text="Loading alerts..." variant="caption" /> : null}
-      <C.Separator />
-      {error ? (
-        <C.Typography text={error} style={{ color: '#B42318' }} />
+    <>
+      {loading || error ? (
+        <C.Box title="Account status alerts" description="Below are the latest updates on your accounts">
+          {loading ? <C.Typography text="Loading alerts..." variant="caption" /> : null}
+          {error ? <C.Typography text={error} style={{ color: '#B42318' }} /> : null}
+        </C.Box>
       ) : null}
 
-      {alerts && activeCategories.length > 0 ? (
-        activeCategories.map((category) => {
-          const messages = alerts[category.key];
-          return (
-            <View
-              key={category.key}
-              style={[styles.category, { borderBottomColor: theme.border }]}
+      {alerts && activeCategories.length > 0 ? activeCategories.map((category) => {
+        const messages = alerts[category.key].filter((alert) => getAlertText(alert).length > 0);
+        return (
+          <C.Box
+            key={category.key}
+            title={category.title}
+            description={`${messages.length} update${messages.length === 1 ? '' : 's'}`}
+          >
+            <ScrollView
+              nestedScrollEnabled
+              showsVerticalScrollIndicator
+              style={styles.messageList}
+              contentContainerStyle={styles.messageListContent}
             >
-              <C.Typography text={category.title} variant="title" />
               {messages.map((alert, index) => {
                 const mainText = getAlertText(alert);
-                if (!mainText) return null;
-
                 const description = alert.description?.trim();
                 return (
                   <View
                     key={`${category.key}-${index}-${alert.message ?? alert.summary ?? description}`}
-                    style={styles.message}
+                    style={[styles.message, { borderBottomColor: theme.border }]}
                   >
                     <C.Typography text={mainText} variant="body" />
                     {description && description !== mainText ? (
@@ -98,23 +102,30 @@ export const StatusAlerts = () => {
                   </View>
                 );
               })}
-            </View>
-          );
-        })
-      ) : alerts && !loading && !error ? (
-        <C.Typography text="No status alerts right now." variant="body" />
+            </ScrollView>
+          </C.Box>
+        );
+      }) : null}
+
+      {alerts && activeCategories.length === 0 && !loading && !error ? (
+        <C.Box title="Account status alerts">
+          <C.Typography text="No status alerts right now." variant="body" />
+        </C.Box>
       ) : null}
-    </C.Box>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  category: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 6,
-    paddingBottom: 12,
+  messageList: {
+    maxHeight: 280,
+  },
+  messageListContent: {
+    gap: 10,
   },
   message: {
-    gap: 2,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 4,
+    paddingBottom: 10,
   },
 });

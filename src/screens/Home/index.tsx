@@ -1,18 +1,20 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Account, Auth, Machine, User } from '../../api';
 import { useAuth } from '../../hooks/auth-context';
 import type { AccountInfo, LinkedMachine, Profile } from '../../types';
 import * as C from './../../components';
+import { HomeQuickLinks, type HomeQuickLinkRoute } from './HomeQuickLinks';
 
 type HomeProps = {
   // leave just incase theres alerts for the machine info or anything for now
   onOpenMachine?: (accountId: string, machineId: string) => void;
+  onNavigate: (destination: HomeQuickLinkRoute) => void;
 };
 
-export const Home = ({ onOpenMachine }: HomeProps) => {
+export const Home = ({ onNavigate }: HomeProps) => {
   const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [accounts, setAccounts] = useState<AccountInfo[]>([]);
@@ -26,9 +28,10 @@ export const Home = ({ onOpenMachine }: HomeProps) => {
   const [accountError, setAccountError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
-  const router = useRouter();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const alertsOffset = useRef(0);
   const { setStatus } = useAuth();
-  const nav = useRouter();
+  const router = useRouter();
 
   useEffect(() => {
     let active = true;
@@ -99,7 +102,7 @@ export const Home = ({ onOpenMachine }: HomeProps) => {
 
       if (loggedOut) {
         setStatus('signedOut');
-        nav.replace('/signIn');
+        router.replace('/signIn');
       } else {
         setSignOutError(true);
         console.error('Sign out failed');
@@ -114,68 +117,22 @@ export const Home = ({ onOpenMachine }: HomeProps) => {
   };
 
   const topPadding = insets.top + 12;
+  const scrollToAlerts = () => {
+    scrollRef.current?.scrollTo({ y: alertsOffset.current, animated: true });
+  };
 
   if (loading) return <C.Loader />;
 
   return (
     <View style={styles.screen}>
-      <C.Container contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 76 }}>
+      <C.Container
+        scrollViewRef={(scrollView) => { scrollRef.current = scrollView; }}
+        contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 76 }}
+      >
         <C.Typography text="Home" variant="heading" />
-
-        {/* {accountError ? (
-          <C.Alert tone="error" title="Account unavailable" message={accountError} />
-        ) : accounts.length === 0 ? (
-          <C.Box title="No linked accounts">
-            <C.Typography text="There are no business accounts linked to this user." variant="body" />
-          </C.Box>
-        ) : selectedAccount ? (
-          <>
-            <C.Box title={accounts.length > 1 ? 'Your accounts' : 'Your account'}>
-              {accounts.length > 1 ? (
-                <C.Selector
-                  placeholder="Select an account"
-                  options={accounts.map((account) => ({
-                    label: account.company_name,
-                    value: account.account_id,
-                  }))}
-                  value={selectedAccountId}
-                  onValueChange={setSelectedAccountId}
-                />
-              ) : null}
-              <C.Typography text={`${selectedAccount.account_id} - ${selectedAccount.company_name}`} variant="title" />
-              <C.Typography
-                text={[
-                  selectedAccount.address1.trim(),
-                  selectedAccount.address2.trim(),
-                  selectedAccount.town.trim(),
-                  selectedAccount.county.trim(),
-                  selectedAccount.postcode.trim(),
-                ].filter(Boolean).join(', ')}
-                variant="caption"
-              />
-            </C.Box>
-          </>
-        ) : null} */}
-
+        <HomeQuickLinks onNavigate={onNavigate} onViewAlerts={scrollToAlerts} />
         <C.StatusAlerts />
       </C.Container>
-
-      {/* show links here to different pages - kinda like a main menu
-      
-        - what would you like to do today? 
-          - edit my next delivery
-          - view upcoming service notifications
-          - check critical alerts for my account
-          - view support actions related to my account
-          - view all account machines
-          - edit site access settings
-
-      they go to specific pages from here using the navigation helper.
-      */}
-
-
-
-
 
       <View pointerEvents="box-none" style={styles.userButton}>
         <C.UserModal

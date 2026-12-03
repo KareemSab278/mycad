@@ -17,6 +17,7 @@ import { useTheme } from '../../hooks/use-theme';
 import { Access } from '../../screens/Access';
 // import { ComponentsDemo } from '../../screens/ComponentsDemo';
 import { Home } from '../../screens/Home';
+import type { HomeQuickLinkRoute } from '../../screens/Home/HomeQuickLinks';
 import { Machines } from '../../screens/Machines';
 import { Support } from '../../screens/Support';
 import { Button } from '../Buttons/Buttons';
@@ -39,6 +40,7 @@ type MachineSelection = {
 type ScreenProps = {
   onOpenSupport?: () => void;
   onOpenMachine?: (accountId: string, machineId: string) => void;
+  onNavigate?: (destination: HomeQuickLinkRoute) => void;
   machineSelection?: MachineSelection | null;
 };
 
@@ -135,6 +137,10 @@ export const Router = () => {
     const supportRoute = routes.find((route) => route.label === 'Support');
     if (supportRoute) selectRoute(supportRoute);
   };
+  const navigate = (destination: HomeQuickLinkRoute) => {
+    const targetRoute = routes.find((route) => route.label === destination);
+    if (targetRoute) selectRoute(targetRoute);
+  };
   const openMachine = (accountId: string, machineId: string) => {
     const machinesRoute = routes.find((route) => route.label === 'Machines');
     if (machinesRoute) selectRoute(machinesRoute, { accountId, machineId });
@@ -178,6 +184,7 @@ export const Router = () => {
           <ActiveScreen
             onOpenSupport={openSupport}
             onOpenMachine={openMachine}
+            onNavigate={navigate}
             machineSelection={machineSelection}
           />
         </Animated.View>
