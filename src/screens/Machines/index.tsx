@@ -18,6 +18,7 @@ import {
   MachineDetailsCard,
   MachineGrid,
   MachineRequestModal,
+  SalesChart,
   ServiceRequestsCard,
 } from './Components';
 import { Helper as H } from './helpers';
@@ -299,7 +300,9 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
             <C.Typography text="Your machines" variant="heading" />
           </View>
 
-
+          {activeAccount ? (
+            <SalesChart scope={{ type: 'account', accountId: activeAccount.account_id }} />
+          ) : null}
 
           {accountError || machineError ? (
             <C.Alert tone="error" title="Machines unavailable" message={accountError || machineError} />

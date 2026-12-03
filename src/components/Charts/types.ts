@@ -1,5 +1,6 @@
 export type ChartDatum = {
   label: string;
+  axisLabel?: string;
   color?: string;
   [key: string]: number | string | undefined;
 };

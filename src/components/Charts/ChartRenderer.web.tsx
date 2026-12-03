@@ -17,7 +17,13 @@ import {
 } from 'recharts';
 import type { CSSProperties } from 'react';
 import { useTheme } from '../../hooks/use-theme';
-import { chartPalette, defaultSeries, type ChartKind, type ChartProps } from './types';
+import {
+  chartPalette,
+  defaultSeries,
+  type ChartDatum,
+  type ChartKind,
+  type ChartProps,
+} from './types';
 
 const cardStyle: CSSProperties = {
   borderRadius: 12,
@@ -61,7 +67,7 @@ const Axes = ({ horizontal = false }: { horizontal?: boolean }) => {
       <CartesianGrid stroke={theme.border} strokeDasharray="3 4" vertical={false} />
       <XAxis
         axisLine={false}
-        dataKey={horizontal ? undefined : 'label'}
+        dataKey={horizontal ? undefined : (datum: ChartDatum) => datum.axisLabel ?? datum.label}
         tick={axisStyle}
         tickLine={false}
         type={horizontal ? 'number' : 'category'}

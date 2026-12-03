@@ -177,7 +177,7 @@ const AxisLabels = ({
             x={x}
             y={height - 10}
           >
-            {datum.label}
+            {datum.axisLabel ?? datum.label}
           </SvgText>
         );
       })}

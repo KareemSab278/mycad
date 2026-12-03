@@ -6,6 +6,7 @@ export { Invoice } from './invoice';
 export { Machine } from './machine';
 export { Orders } from './orders';
 export { Products } from './products';
+export { Sales } from './sales';
 export { Site } from './site';
 export { Support } from './support';
 export { User } from './user';
