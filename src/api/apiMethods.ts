@@ -57,9 +57,9 @@ export const withApiLogging = async <T>(
   request: () => Promise<T>,
 ): Promise<T> => {
   try {
-    let res = await request();
-    console.log(`API call ${operation} succeeded:`, res);
-    return res;
+    const response = await request();
+    console.log(`API call ${operation} succeeded.`);
+    return response;
   } catch (error) {
     if (isApiError(error)) {
       console.error(

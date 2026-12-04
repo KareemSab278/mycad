@@ -63,10 +63,10 @@ export const SalesChart = ({ scope }: Props) => {
       try {
         const points = scopeType === 'account'
           ? (await Sales.GetAccountSales(scopeId, controller.signal)).daily_sales.map(
-            ({ sale_date, sales_value }) => ({ saleDate: sale_date, value: sales_value }),
+            ({ SALE_DATE, SALES_VALUE }) => ({ saleDate: SALE_DATE, value: Number(SALES_VALUE) }),
           )
           : (await Sales.GetMachineSales(scopeId, controller.signal)).daily_sales.map(
-            ({ sale_date, total_sales }) => ({ saleDate: sale_date, value: total_sales }),
+            ({ sale_date, total_sales }) => ({ saleDate: sale_date, value: Number(total_sales) }),
           );
         if (active) setResult({ key: requestKey, data: toChartData(points) });
       } catch (error) {
