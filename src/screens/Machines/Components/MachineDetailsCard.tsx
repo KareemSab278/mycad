@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { Image, View } from 'react-native';
 import * as C from '../../../components';
 import { styles } from '../styles';
-import { SalesChart } from './SalesChart';
 import { ServiceHistoryModal } from './ServiceHistoryModal';
 import { getMachineKey, type AccountMachine, type RequestType } from './types';
 
@@ -19,7 +18,6 @@ export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: P
     : undefined;
   const [failedImageSource, setFailedImageSource] = useState<string>();
   const [serviceHistoryVisible, setServiceHistoryVisible] = useState(false);
-  const [salesVisible, setSalesVisible] = useState(false);
   const deliverySchedule = Array.isArray(entry.machine.delivery_schedule)
     ? entry.machine.delivery_schedule
     : [];
@@ -96,10 +94,6 @@ export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: P
             label={`Service history`}
             onPress={() => setServiceHistoryVisible(true)}
           />
-          <C.Buttons.Secondary
-            label="View sales"
-            onPress={() => setSalesVisible(true)}
-          />
         </View>
       </C.Card>
 
@@ -112,21 +106,6 @@ export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: P
           machineId: entry.machine.machine_id,
         }}
       />
-
-      <C.Modal visible={salesVisible} onClose={() => setSalesVisible(false)}>
-        <ScrollView
-          contentContainerStyle={styles.modalContent}
-          style={{ flexGrow: 0 }}
-        >
-          {salesVisible ? (
-            <SalesChart scope={{ type: 'machine', machineId: entry.machine.machine_id }} />
-          ) : null}
-          <C.Buttons.Secondary
-            label="Close"
-            onPress={() => setSalesVisible(false)}
-          />
-        </ScrollView>
-      </C.Modal>
 
       <C.Modal visible={actionsModalOpen} onClose={() => setActionsModalOpen(false)}>
         <View style={styles.modalContent}>

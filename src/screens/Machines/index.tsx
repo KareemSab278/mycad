@@ -300,10 +300,6 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
             <C.Typography text="Your machines" variant="heading" />
           </View>
 
-          {activeAccount ? (
-            <SalesChart scope={{ type: 'account', accountId: activeAccount.account_id }} />
-          ) : null}
-
           {accountError || machineError ? (
             <C.Alert tone="error" title="Machines unavailable" message={accountError || machineError} />
           ) : machines.length === 0 ? (
@@ -322,6 +318,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
                       }
                     />
                   </Link>
+                  <SalesChart scope={{ type: 'machine', machineId: activeMachine.machine.machine_id }} />
                 </>
               ) : null}
 

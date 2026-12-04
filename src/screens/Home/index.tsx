@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/auth-context';
 import { useAccountSelection } from '../../hooks/account-selection-context';
 import type { Profile } from '../../types';
 import * as C from './../../components';
+import { SalesChart } from '../Machines/Components/SalesChart';
 import { HomeQuickLinks, type HomeQuickLinkRoute } from './HomeQuickLinks';
 
 type HomeProps = {
@@ -27,6 +28,7 @@ export const Home = ({ onNavigate }: HomeProps) => {
   const { setStatus } = useAuth();
   const {
     accounts,
+    selectedAccount,
     selectedAccountId,
     setSelectedAccountId,
     loadingAccounts,
@@ -94,6 +96,9 @@ export const Home = ({ onNavigate }: HomeProps) => {
           selectedAccountId={selectedAccountId}
           changeAccount={setSelectedAccountId}
         />
+        {selectedAccount ? (
+          <SalesChart scope={{ type: 'account', accountId: selectedAccount.account_id }} />
+        ) : null}
         <HomeQuickLinks onNavigate={onNavigate} onOpenAccountModal={() => setAccountModalVisible(true)} />
         <C.StatusAlerts />
       </C.Container>

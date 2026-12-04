@@ -12,7 +12,7 @@ import {
   type ChartProps,
   type ChartSeries,
 } from './types';
-                
+
 import { Typography } from '../Typography/Typography';
 
 const width = 360;
@@ -138,11 +138,13 @@ const ChartTooltip = ({
 const AxisLabels = ({
   data,
   height,
+  maximum,
   plotWidth,
   plotHeight,
 }: {
   data: ChartDatum[];
   height: number;
+  maximum: number;
   plotWidth: number;
   plotHeight: number;
 }) => {
@@ -152,16 +154,27 @@ const AxisLabels = ({
     <>
       {[0, 1, 2, 3, 4].map((step) => {
         const y = padding.top + plotHeight * (1 - step / 4);
+        const value = maximum * step / 4;
         return (
-          <Line
-            key={step}
-            stroke={theme.border}
-            strokeDasharray="3 4"
-            x1={padding.left}
-            x2={padding.left + plotWidth}
-            y1={y}
-            y2={y}
-          />
+          <Fragment key={step}>
+            <Line
+              stroke={theme.border}
+              strokeDasharray="3 4"
+              x1={padding.left}
+              x2={padding.left + plotWidth}
+              y1={y}
+              y2={y}
+            />
+            <SvgText
+              fill={theme.textSecondary}
+              fontSize="10"
+              textAnchor="end"
+              x={padding.left - 6}
+              y={y + 4}
+            >
+              {new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(value)}
+            </SvgText>
+          </Fragment>
         );
       })}
       {data.map((datum, index) => {
@@ -172,7 +185,7 @@ const AxisLabels = ({
           <SvgText
             key={`${datum.label}-${index}`}
             fill={theme.textSecondary}
-            fontSize="11"
+            fontSize="10"
             textAnchor="middle"
             x={x}
             y={height - 10}
@@ -222,66 +235,66 @@ const VerticalChart = ({
           <AxisLabels
             data={data}
             height={height}
+            maximum={maximum}
             plotHeight={plotHeight}
             plotWidth={plotWidth}
           />
           {kind === 'bar'
             ? series.flatMap((item, seriesIndex) =>
-                data.map((datum, index) => {
-                  const value = getChartValue(datum, item.key);
-                  const barHeight = plotHeight * (value / maximum);
-                  const centerX =
-                    padding.left +
-                    (plotWidth * (index + 0.5)) / Math.max(data.length, 1);
-                  const x = centerX - (series.length * barWidth) / 2 + seriesIndex * barWidth;
-                  return (
-                    <Rect
-                      key={`${item.key}-${datum.label}`}
-                      fill={item.color}
-                      height={barHeight}
-                      rx={4}
-                      width={barWidth * 0.82}
-                      x={x}
-                      y={baseline - barHeight}
-                    />
-                  );
-                }),
-              )
-            : series.map((item, index) => {
-                const linePoints = points[index].map(({ x, y }) => `${x},${y}`).join(' ');
-                const areaPoints = `${points[index][0]?.x ?? padding.left},${baseline} ${linePoints} ${
-                  points[index][points[index].length - 1]?.x ?? padding.left
-                },${baseline}`;
+              data.map((datum, index) => {
+                const value = getChartValue(datum, item.key);
+                const barHeight = plotHeight * (value / maximum);
+                const centerX =
+                  padding.left +
+                  (plotWidth * (index + 0.5)) / Math.max(data.length, 1);
+                const x = centerX - (series.length * barWidth) / 2 + seriesIndex * barWidth;
                 return (
-                  <Fragment key={item.key}>
-                    {kind === 'area' ? (
-                      <Polyline
-                        fill={item.color}
-                        fillOpacity={0.12}
-                        points={areaPoints}
-                        stroke="none"
-                      />
-                    ) : null}
-                    <Polyline
-                      fill="none"
-                      points={linePoints}
-                      stroke={item.color}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2.5}
-                    />
-                    {points[index].map(({ x, y }, pointIndex) => (
-                      <Circle
-                        key={`${item.key}-${data[pointIndex].label}`}
-                        cx={x}
-                        cy={y}
-                        fill={item.color}
-                        r={3.5}
-                      />
-                    ))}
-                  </Fragment>
+                  <Rect
+                    key={`${item.key}-${datum.label}`}
+                    fill={item.color}
+                    height={barHeight}
+                    rx={4}
+                    width={barWidth * 0.82}
+                    x={x}
+                    y={baseline - barHeight}
+                  />
                 );
-              })}
+              }),
+            )
+            : series.map((item, index) => {
+              const linePoints = points[index].map(({ x, y }) => `${x},${y}`).join(' ');
+              const areaPoints = `${points[index][0]?.x ?? padding.left},${baseline} ${linePoints} ${points[index][points[index].length - 1]?.x ?? padding.left
+                },${baseline}`;
+              return (
+                <Fragment key={item.key}>
+                  {kind === 'area' ? (
+                    <Polyline
+                      fill={item.color}
+                      fillOpacity={0.12}
+                      points={areaPoints}
+                      stroke="none"
+                    />
+                  ) : null}
+                  <Polyline
+                    fill="none"
+                    points={linePoints}
+                    stroke={item.color}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2.5}
+                  />
+                  {points[index].map(({ x, y }, pointIndex) => (
+                    <Circle
+                      key={`${item.key}-${data[pointIndex].label}`}
+                      cx={x}
+                      cy={y}
+                      fill={item.color}
+                      r={3.5}
+                    />
+                  ))}
+                </Fragment>
+              );
+            })}
         </Svg>
         <Pressable
           accessibilityLabel={`Show ${kind} chart data`}
@@ -458,21 +471,21 @@ const PieChart = ({ data, series, height }: { data: ChartDatum[]; series: ChartS
         >
           {total > 0
             ? data.map((datum, index) => {
-                const value = Math.max(0, getChartValue(datum, valueKey));
-                const nextAngle = angle + (value / total) * 360;
-                const path = getWedgePath(center, radius, angle, nextAngle);
-                const color = datum.color ?? chartPalette[index % chartPalette.length];
-                angle = nextAngle;
-                return (
-                  <Path
-                    key={`${datum.label}-${index}`}
-                    d={path}
-                    fill={color}
-                    stroke={theme.backgroundElement}
-                    strokeWidth={2}
-                  />
-                );
-              })
+              const value = Math.max(0, getChartValue(datum, valueKey));
+              const nextAngle = angle + (value / total) * 360;
+              const path = getWedgePath(center, radius, angle, nextAngle);
+              const color = datum.color ?? chartPalette[index % chartPalette.length];
+              angle = nextAngle;
+              return (
+                <Path
+                  key={`${datum.label}-${index}`}
+                  d={path}
+                  fill={color}
+                  stroke={theme.backgroundElement}
+                  strokeWidth={2}
+                />
+              );
+            })
             : null}
         </Svg>
         <Pressable
@@ -550,7 +563,7 @@ export const ChartRenderer = ({
   return (
     <ChartFrame title={title} description={description}>
       {data.length === 0 ? (
-        <Typography text="No data available." variant='caption'/>
+        <Typography text="No data available." variant='caption' />
       ) : kind === 'pie' ? (
         <PieChart data={data} height={Math.max(200, Math.min(height, 260))} series={chartSeries} />
       ) : kind === 'horizontal-bar' ? (
