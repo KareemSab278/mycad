@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import * as C from '../../../components';
@@ -29,6 +30,9 @@ export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: P
     onRequest(type, getMachineKey(entry));
     setActionsModalOpen(false);
   };
+
+  const router = useRouter();
+
 
   return (
     <>
@@ -93,6 +97,13 @@ export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: P
           <C.Buttons.Secondary
             label={`Service history`}
             onPress={() => setServiceHistoryVisible(true)}
+          />
+          <C.Buttons.Primary
+            label="Show charts"
+            onPress={() => router.push({
+              pathname: '/MachineStats',
+              params: { machine_id: entry.machine.machine_id },
+            })}
           />
         </View>
       </C.Card>

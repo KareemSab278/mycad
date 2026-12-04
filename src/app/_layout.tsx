@@ -73,6 +73,9 @@ const AppNavigation = () => {
                 name="DeliveryScheduleEditor"
                 options={{ gestureEnabled: Platform.OS === 'ios' }}
               />
+              <Stack.Screen name='MachineStats'
+                options={{ gestureEnabled: Platform.OS === 'ios' }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={status === 'signedOut'}>
               <Stack.Screen name="signIn" />
