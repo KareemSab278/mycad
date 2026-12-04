@@ -12,7 +12,7 @@ import type {
   ServiceHistoryFilters,
   ServiceHistoryResponse,
 } from '../types';
-import { Api, withApiLogging } from './apiMethods';
+import { Api } from './apiMethods';
 import { accountCode, accountPath, machineId, serviceHistoryQuery } from './paths';
 
 const dev = process.env.NODE_ENV === 'development';
@@ -53,7 +53,7 @@ const GetAllForAccounts = async (accounts: AccountInfo[], signal?: AbortSignal):
 const GetMaintenance = (machine: Scalar, signal?: AbortSignal) =>
   Api.Get<MachineMaintenanceResponse>(`/machines/${machineId(machine)}/maintenance`, { signal });
 const GetPeakHours = (machine: Scalar, signal?: AbortSignal) =>
-  withApiLogging('peak hours', () => Api.Get<MachinePeakHours>(`/machines/${machineId(machine)}/peak-hours`, { signal }));
+  Api.Get<MachinePeakHours>(`/machines/${machineId(machine)}/peak-hours`, { signal });
 const SubmitServiceRequest = (
   body: MachineServiceRequestInput | MachineRefundRequestInput,
   key: string,

@@ -23,6 +23,8 @@ import { Support } from '../../screens/Support';
 import { Button } from '../Buttons/Buttons';
 import { styles } from './style';
 
+const ANIMATION_DURATION = 100;
+
 const routes = [
   { label: 'Home', Screen: Home, Icon: House },
   { label: 'Machines', Screen: Machines, Icon: PcCase },
@@ -120,7 +122,7 @@ export const Router = () => {
     onDeactivate: (event) => {
       if (
         event.canceled ||
-        Math.abs(event.translationX) < 60 ||
+        Math.abs(event.translationX) < 10 ||
         Math.abs(event.translationX) <= Math.abs(event.translationY)
       ) {
         return;
@@ -168,15 +170,15 @@ export const Router = () => {
           entering={
             hasNavigated
               ? transitionDirection > 0
-                ? SlideInRight.duration(300).easing(Easing.out(Easing.cubic))
-                : SlideInLeft.duration(300).easing(Easing.out(Easing.cubic))
+                ? SlideInRight.duration(ANIMATION_DURATION).easing(Easing.out(Easing.ease))
+                : SlideInLeft.duration(ANIMATION_DURATION).easing(Easing.out(Easing.ease))
               : undefined
           }
           exiting={
             pendingRoute
               ? transitionDirection > 0
-                ? SlideOutLeft.duration(300).easing(Easing.out(Easing.cubic))
-                : SlideOutRight.duration(300).easing(Easing.out(Easing.cubic))
+                ? SlideOutLeft.duration(ANIMATION_DURATION).easing(Easing.in(Easing.ease))
+                : SlideOutRight.duration(ANIMATION_DURATION).easing(Easing.in(Easing.ease))
               : undefined
           }
           style={[styles.content, { backgroundColor: theme.background }]}
