@@ -73,7 +73,7 @@ const AppNavigation = () => {
                 name="DeliveryScheduleEditor"
                 options={{ gestureEnabled: Platform.OS === 'ios' }}
               />
-              <Stack.Screen name='MachineStats'
+              <Stack.Screen name='MachineInsights'
                 options={{ gestureEnabled: Platform.OS === 'ios' }}
               />
             </Stack.Protected>

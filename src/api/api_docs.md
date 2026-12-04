@@ -63,8 +63,8 @@ The public barrel in `index.ts` exports these callers:
 | `Site` | List, get, create, update, and delete site-access rules; placeholder for care schedules |
 | `Support` | Submit a query about an invoice |
 | `User` | Get the current user's profile |
-| `NotificationToken` | Register the device's Expo push token |
+| `NotificationToken` | Placeholder for push-token registration |
 
-Other unimplemented placeholder operations reject with an explicit not-implemented error and do not make network requests or return sample data. Machine service-request writes send the selected `account_id`, machine `site`/location, and `machine_id`, plus a brief `summary` and the full `description`. The contact `phone` is optional and is omitted when blank; the API stores it as an empty string. Refund requests also send the reason and purchase details. The API must validate that the selected account and site own the machine; caller identity and status remain server-derived.
+Unimplemented placeholder operations reject with an explicit not-implemented error and do not make network requests or return sample data. Push-token registration is pending backend support; the app currently saves the Expo token locally but does not send it to the API. Machine service-request writes send the selected `account_id`, machine `site`/location, and `machine_id`, plus a brief `summary` and the full `description`. The contact `phone` is optional and is omitted when blank; the API stores it as an empty string. Refund requests also send the reason and purchase details. The API must validate that the selected account and site own the machine; caller identity and status remain server-derived.
 
 Account codes used in account-scoped paths must match one uppercase letter followed by three digits. Record IDs must be positive decimal integers of at most 10 digits; machine IDs must be positive decimal integers of at most 9 digits.

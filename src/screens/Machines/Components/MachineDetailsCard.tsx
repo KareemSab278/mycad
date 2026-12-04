@@ -99,9 +99,9 @@ export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: P
             onPress={() => setServiceHistoryVisible(true)}
           />
           <C.Buttons.Primary
-            label="Show charts"
+            label="Show insights"
             onPress={() => router.push({
-              pathname: '/MachineStats',
+              pathname: '/MachineInsights',
               params: { machine_id: entry.machine.machine_id },
             })}
           />

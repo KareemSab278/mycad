@@ -1,7 +1,6 @@
+import { createIdempotencyKey } from '../helpers/idempotency';
 import { Api } from './apiMethods';
 import { User } from './user';
-import { createIdempotencyKey } from '../helpers/idempotency';
-// james needs to build this endpiont in the backend for me ltr
 
 export type RegisterNotificationTokenResponse = {
   success: boolean;

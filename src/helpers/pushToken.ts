@@ -11,12 +11,12 @@
     if i can make the rust program 
 */
 
+import { NotificationToken } from '@/api/notificationTokens';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
-import { NotificationToken } from '../api';
 import * as S from '../storage';
 
 const DEV_MODE = process.env.EXPO_PUBLIC_DEV_MODE === 'true';
@@ -104,9 +104,8 @@ export const getAndSavePushTokenAndDeviceId =
         const deviceId = await getDeviceId();
 
         await S.NotificationStorage.savePushToken(tokenResult.data);
-
+        
         await NotificationToken.Register(tokenResult.data);
-
         return {
             pushToken: tokenResult.data,
             deviceId,

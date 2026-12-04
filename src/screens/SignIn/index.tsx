@@ -30,8 +30,7 @@ export const SignIn = ({ reauthentication = false, onSignedIn }: SignInProps) =>
       try {
         await getAndSavePushTokenAndDeviceId();
       } catch (notificationError) {
-        setError('Push notification registration failed.');
-        console.warn('Push notification registration failed');
+        console.warn('Push token setup failed:', notificationError);
       }
       setError('');
       setMessage('Signed in successfully.');

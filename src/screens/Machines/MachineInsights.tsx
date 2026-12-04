@@ -1,13 +1,12 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as C from '../../components';
 import { PeakHoursChart } from './Components/PeakHoursChart';
 import { SalesChart } from './Components/SalesChart';
 
-export const MachineStats = () => {
+export const MachineInsights = () => {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { machine_id: routeMachineId } = useLocalSearchParams<{
     machine_id?: string | string[];
   }>();
@@ -19,7 +18,7 @@ export const MachineStats = () => {
       <View style={{ gap: 16, paddingBottom: 24 }}>
         {validMachineId ? (
           <>
-            <C.Typography text={`Stats for machine ID ${machineId}`} variant="heading" />
+            <C.Typography text={`Insights for machine ID ${machineId}`} variant="heading" />
             <SalesChart scope={{ type: 'machine', machineId }} />
             <PeakHoursChart machineId={machineId} />
           </>
