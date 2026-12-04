@@ -41,6 +41,34 @@ export type MachineMaintenanceResponse = {
   delivery_schedule: DeliverySchedule[];
 };
 
+export type MachinePeakHour = {
+  day_name: 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+  hour_no: number;
+  total_units: number;
+  total_revenue: number;
+  avg_units: number;
+  avg_revenue: number;
+};
+
+export type MachinePeakHourApiRow = {
+  day_name?: string;
+  hour_no?: number | string;
+  total_units?: number | string;
+  total_revenue?: number | string;
+  avg_units?: number | string;
+  avg_revenue?: number | string;
+  DAY_NAME?: string;
+  HOUR_NO?: number | string;
+  TOTAL_UNITS?: number | string;
+  TOTAL_REVENUE?: number | string;
+  AVG_UNITS?: number | string;
+  AVG_REVENUE?: number | string;
+};
+
+export type MachinePeakHours = {
+  peak_hours: MachinePeakHourApiRow[];
+};
+
 export type AccountMaintenanceRecord = {
   machine_id: string;
   date: string | null;

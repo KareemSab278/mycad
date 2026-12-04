@@ -18,6 +18,7 @@ import {
   MachineDetailsCard,
   MachineGrid,
   MachineRequestModal,
+  PeakHoursChart,
   SalesChart,
   ServiceRequestsCard,
 } from './Components';
@@ -319,6 +320,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
                     />
                   </Link>
                   <SalesChart scope={{ type: 'machine', machineId: activeMachine.machine.machine_id }} />
+                  <PeakHoursChart machineId={activeMachine.machine.machine_id} />
                 </>
               ) : null}
 

@@ -122,7 +122,7 @@ export const SalesChart = ({ scope }: Props) => {
   return (
     <C.Charts.Line
       data={currentResult.data}
-      description="Sales over the last three months"
+      description="Three months to date"
       height={260}
       series={[{
         key: 'sales',
