@@ -4,6 +4,7 @@ import { Bar } from './Bar';
 import { HorizontalBar } from './HorizontalBar';
 import { InteractiveLines } from './InteractiveLines';
 import { Pie } from './Pie';
+import { WeekdayMap } from './WeekdayMap';
 
 export const Charts = {
   Bar,
@@ -11,6 +12,7 @@ export const Charts = {
   Graph: AreaChart,
   HorizontalBar,
   Pie,
+  WeekdayMap,
 };
 
-export { AreaChart, Bar, HorizontalBar, InteractiveLines, Pie };
+export { AreaChart, Bar, HorizontalBar, InteractiveLines, Pie, WeekdayMap };
