@@ -22,6 +22,8 @@ export const Auth = {
       { authenticated: false, signal },
     );
 
+    console.log(session);
+
     if (
       session === null ||
       typeof session !== 'object' ||

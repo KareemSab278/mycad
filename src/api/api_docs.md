@@ -62,9 +62,11 @@ The public barrel in `index.ts` exports these callers:
 | `Products` | Placeholder for listing products |
 | `Site` | List, get, create, update, and delete site-access rules; placeholder for care schedules |
 | `Support` | Submit a query about an invoice |
-| `User` | Get the current user's profile |
+| `User` | Get the current user's profile; search active users by full email address (account admins only) |
 | `NotificationToken` | Register the device's Expo push token |
 
 Other unimplemented placeholder operations reject with an explicit not-implemented error and do not make network requests or return sample data. Machine service-request writes send the selected `account_id`, machine `site`/location, and `machine_id`, plus a brief `summary` and the full `description`. The contact `phone` is optional and is omitted when blank; the API stores it as an empty string. Refund requests also send the reason and purchase details. The API must validate that the selected account and site own the machine; caller identity and status remain server-derived.
 
 Account codes used in account-scoped paths must match one uppercase letter followed by three digits. Record IDs must be positive decimal integers of at most 10 digits; machine IDs must be positive decimal integers of at most 9 digits.
+
+The mobile user search endpoint is `GET /users/search?email=...`. It performs an exact, case-insensitive email match and returns an active user's profile. Only account administrators may search; the API returns `403` for other users and `404` when there is no active match.

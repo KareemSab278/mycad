@@ -6,6 +6,7 @@ import { Machine } from '../../api';
 import * as C from '../../components';
 import { createIdempotencyKey } from '../../helpers/idempotency';
 import { useAccountSelection } from '../../hooks/account-selection-context';
+import { useUserProfile } from '../../hooks/user-profile-context';
 import type { LinkedMachine } from '../../types';
 import { InvoiceHistoryModal } from '../Home/InvoiceHistoryModal';
 import { AccountMaintenanceCard } from '../Machines/Components/AccountMaintenanceCard';
@@ -22,6 +23,14 @@ import { styles } from './styles';
 export const Support = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { profile, loading: loadingProfile } = useUserProfile();
+  const HAS_PRIVS = {
+    canViewInvoices: profile?.can_view_invoices === true,
+    canViewMachines: profile?.can_view_machines === true,
+    canRequestService: profile?.can_request_service === true,
+    canEditDelivery: profile?.can_edit_delivery === true,
+    canEditCareSchedule: profile?.can_edit_care_schedule === true,
+  };
   const {
     accounts,
     selectedAccount,
@@ -48,7 +57,7 @@ export const Support = () => {
   const pendingSubmission = useRef<{ fingerprint: string; key: string } | null>(null);
 
   useEffect(() => {
-    if (!selectedAccount) return;
+    if (!HAS_PRIVS.canRequestService || !selectedAccount) return;
 
     const controller = new AbortController();
     let active = true;
@@ -76,7 +85,7 @@ export const Support = () => {
       active = false;
       controller.abort();
     };
-  }, [selectedAccount]);
+  }, [HAS_PRIVS.canRequestService, selectedAccount]);
 
   const currentMachineResult = machineResult?.accountId === selectedAccountId
     ? machineResult
@@ -87,6 +96,7 @@ export const Support = () => {
   const machineError = currentMachineResult?.error ?? '';
 
   const editDeliveryOrder = (orderNo: number) => {
+    if (!HAS_PRIVS.canEditDelivery) return;
     setDeliveryScheduleVisible(false);
     router.push({
       pathname: '/DeliveryScheduleEditor',
@@ -98,6 +108,7 @@ export const Support = () => {
   };
 
   const submitRequest = async () => {
+    if (!HAS_PRIVS.canRequestService) return;
     const selectedMachine = accountMachines.find(({ machine }) => machine.machine_id === machineId);
     const requestSummary = summary.trim();
     const fullDescription = description.trim();
@@ -144,66 +155,88 @@ export const Support = () => {
 
   return (
     <>
-      {requestSent ? (
+      {requestSent && HAS_PRIVS.canRequestService ? (
         <C.Alert
           tone="success"
           title="Service request sent"
           message="Your support request was submitted as a pending service call."
         />
       ) : null}
-      <InvoiceHistoryModal visible={invoicesVisible} onClose={() => setInvoicesVisible(false)} />
-      <ServiceHistoryModal
-        visible={serviceHistoryVisible}
-        onClose={() => setServiceHistoryVisible(false)}
-        scope={{ type: 'account', accountId: selectedAccountId }}
-      />
-      <DeliveryScheduleModal
-        accountId={selectedAccountId}
-        visible={deliveryScheduleVisible}
-        onClose={() => setDeliveryScheduleVisible(false)}
-        onEditOrder={editDeliveryOrder}
-      />
-      <SupportRequestModal
-        visible={helpModalVisible}
-        onClose={() => setHelpModalVisible(false)}
-        selectedAccountId={selectedAccountId}
-        machines={machines}
-        loadingMachines={loadingMachines}
-        machineError={machineError}
-        loadingAccount={loadingAccount}
-        accountError={accountError}
-        machineId={machineId}
-        onMachineIdChange={(value) => {
-          setMachineId(value);
-          setSubmissionError('');
-        }}
-        contactNumber={contactNumber}
-        onContactNumberChange={(value) => {
-          setContactNumber(value);
-          setSubmissionError('');
-        }}
-        summary={summary}
-        onSummaryChange={(value) => {
-          setSummary(value);
-          setSubmissionError('');
-        }}
-        description={description}
-        onDescriptionChange={(value) => {
-          setDescription(value);
-          setSubmissionError('');
-        }}
-        submitting={submitting}
-        submissionError={submissionError}
-        onSubmit={submitRequest}
-      />
+      {HAS_PRIVS.canViewInvoices ? (
+        <InvoiceHistoryModal visible={invoicesVisible} onClose={() => setInvoicesVisible(false)} />
+      ) : null}
+      {HAS_PRIVS.canViewMachines ? (
+        <ServiceHistoryModal
+          visible={serviceHistoryVisible}
+          onClose={() => setServiceHistoryVisible(false)}
+          scope={{ type: 'account', accountId: selectedAccountId }}
+        />
+      ) : null}
+      {HAS_PRIVS.canEditDelivery ? (
+        <DeliveryScheduleModal
+          accountId={selectedAccountId}
+          visible={deliveryScheduleVisible}
+          onClose={() => setDeliveryScheduleVisible(false)}
+          onEditOrder={editDeliveryOrder}
+        />
+      ) : null}
+      {HAS_PRIVS.canRequestService ? (
+        <SupportRequestModal
+          visible={helpModalVisible}
+          onClose={() => setHelpModalVisible(false)}
+          selectedAccountId={selectedAccountId}
+          machines={machines}
+          loadingMachines={loadingMachines}
+          machineError={machineError}
+          loadingAccount={loadingAccount}
+          accountError={accountError}
+          machineId={machineId}
+          onMachineIdChange={(value) => {
+            setMachineId(value);
+            setSubmissionError('');
+          }}
+          contactNumber={contactNumber}
+          onContactNumberChange={(value) => {
+            setContactNumber(value);
+            setSubmissionError('');
+          }}
+          summary={summary}
+          onSummaryChange={(value) => {
+            setSummary(value);
+            setSubmissionError('');
+          }}
+          description={description}
+          onDescriptionChange={(value) => {
+            setDescription(value);
+            setSubmissionError('');
+          }}
+          submitting={submitting}
+          submissionError={submissionError}
+          onSubmit={submitRequest}
+        />
+      ) : null}
+      {loadingProfile ? <C.Loader /> : null}
+      {!loadingProfile && !Object.values(HAS_PRIVS).some(Boolean) ? (
+        <C.Container contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+          <C.Alert
+            tone="error"
+            title="Support unavailable"
+            message="Your account does not have permission to view support and billing."
+          />
+        </C.Container>
+      ) : null}
+      {!loadingProfile && Object.values(HAS_PRIVS).some(Boolean) ? (
       <C.Container contentContainerStyle={{ paddingTop: insets.top + 12 }}>
         <View style={styles.stack}>
           <View style={styles.header}>
             <C.Typography text="Support & billing" variant="heading" />
           </View>
 
-          <CareScheduleCard accountId={selectedAccountId} />
+          {HAS_PRIVS.canEditCareSchedule ? (
+            <CareScheduleCard accountId={selectedAccountId} />
+          ) : null}
 
+          {HAS_PRIVS.canEditDelivery || HAS_PRIVS.canViewMachines ? (
           <C.Box title="Account schedules & service calls">
             {loadingAccount ? (
               <C.Loader />
@@ -213,35 +246,43 @@ export const Support = () => {
               <C.Typography text="No linked business accounts were found." variant="caption" />
             ) : (
               <>
-                <C.Buttons.Secondary
-                  label="View delivery schedule"
-                  onPress={() => setDeliveryScheduleVisible(true)}
-                />
-                <C.Buttons.Secondary
-                  label="View service calls"
-                  onPress={() => setServiceHistoryVisible(true)}
-                />
+                {HAS_PRIVS.canEditDelivery ? (
+                  <C.Buttons.Secondary
+                    label="View delivery schedule"
+                    onPress={() => setDeliveryScheduleVisible(true)}
+                  />
+                ) : null}
+                {HAS_PRIVS.canViewMachines ? (
+                  <C.Buttons.Secondary
+                    label="View service calls"
+                    onPress={() => setServiceHistoryVisible(true)}
+                  />
+                ) : null}
               </>
             )}
           </C.Box>
+          ) : null}
 
-          <AccountMaintenanceCard
-            selectedAccountId={selectedAccountId}
-          />
+          {HAS_PRIVS.canViewMachines ? (
+            <AccountMaintenanceCard selectedAccountId={selectedAccountId} />
+          ) : null}
 
-          <InvoicesCard
-            onShowInvoices={() => setInvoicesVisible(true)}
-          />
+          {HAS_PRIVS.canViewInvoices ? (
+            <InvoicesCard onShowInvoices={() => setInvoicesVisible(true)} />
+          ) : null}
 
-          <HelpCard
-            onAskForHelp={() => {
-              setRequestSent(false);
-              setSubmissionError('');
-              setHelpModalVisible(true);
-            }}
-          />
+          {HAS_PRIVS.canRequestService ? (
+            <HelpCard
+              onAskForHelp={() => {
+                setRequestSent(false);
+                setSubmissionError('');
+                setHelpModalVisible(true);
+              }}
+            />
+          ) : null}
         </View>
       </C.Container>
+      ) : null}
     </>
   );
 };

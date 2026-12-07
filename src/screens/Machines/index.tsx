@@ -6,6 +6,7 @@ import { Machine } from '../../api';
 import * as C from '../../components';
 import { createIdempotencyKey } from '../../helpers/idempotency';
 import { useAccountSelection } from '../../hooks/account-selection-context';
+import { useUserProfile } from '../../hooks/user-profile-context';
 import { useTheme } from '../../hooks/use-theme';
 import type {
   MachineRefundRequestInput,
@@ -35,6 +36,8 @@ type MachinesProps = {
 export const Machines = ({ machineSelection }: MachinesProps) => {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
+  const { profile, loading: loadingProfile } = useUserProfile();
+  const HAS_PRIVS = profile?.can_view_machines === true;
   const {
     account_id: routeAccountId,
     machine_id: routeMachineId,
@@ -88,12 +91,14 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
   const activeAccount = requestedAccount ?? selectedAccount;
 
   useEffect(() => {
+    if (!HAS_PRIVS) return;
     if (requestedAccount && requestedAccount.account_id !== selectedAccountId) {
       setSelectedAccountId(requestedAccount.account_id);
     }
-  }, [requestedAccount, selectedAccountId, setSelectedAccountId]);
+  }, [HAS_PRIVS, requestedAccount, selectedAccountId, setSelectedAccountId]);
 
   useEffect(() => {
+    if (!HAS_PRIVS) return;
     if (loadingAccounts) return;
     if (accountError || !activeAccount) return;
 
@@ -129,7 +134,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
     return () => {
       active = false;
     };
-  }, [activeAccount, accountError, loadingAccounts, requestedMachineId]);
+  }, [HAS_PRIVS, activeAccount, accountError, loadingAccounts, requestedMachineId]);
 
   const activeMachine = machines.find((entry) => getMachineKey(entry) === activeMachineId) ?? machines[0];
   const requestMachine = machines.find((entry) => getMachineKey(entry) === requestMachineId) ?? activeMachine;
@@ -150,6 +155,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
   );
 
   useEffect(() => {
+    if (!HAS_PRIVS) return;
     if (!historyMachineId || !historyAccountId) {
       return;
     }
@@ -186,7 +192,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
       active = false;
       controller.abort();
     };
-  }, [historyAccountId, historyKey, historyMachineId]);
+  }, [HAS_PRIVS, historyAccountId, historyKey, historyMachineId]);
 
   const openRequest = (type: RequestType, machineId: string) => {
     const samePendingRequest = pendingSubmission.current?.machineKey === machineId
@@ -287,6 +293,18 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
     }
   };
 
+  if (loadingProfile) return <C.Loader />;
+  if (!HAS_PRIVS) {
+    return (
+      <C.Container contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+        <C.Alert
+          tone="error"
+          title="Machines unavailable"
+          message="Your account does not have permission to view machines."
+        />
+      </C.Container>
+    );
+  }
   if (loadingAccounts || (activeAccount && loading)) return <C.Loader />;
 
   return (
@@ -311,6 +329,7 @@ export const Machines = ({ machineSelection }: MachinesProps) => {
                     <MachineDetailsCard
                       entry={activeMachine}
                       onRequest={openRequest}
+                      canRequestService={HAS_PRIVS && profile?.can_request_service === true}
                       hasActiveServiceCall={
                         Boolean(activeMachine.machine.active_service_call)
                         || hasPendingServiceCall

@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Auth, User } from '../../api';
+import { Auth } from '../../api';
 import { useAccountSelection } from '../../hooks/account-selection-context';
 import { useAuth } from '../../hooks/auth-context';
-import type { Profile } from '../../types';
+import { useUserProfile } from '../../hooks/user-profile-context';
 import { SalesChart } from '../Machines/Components/SalesChart';
 import * as C from './../../components';
 import { HomeQuickLinks, type HomeQuickLinkRoute } from './HomeQuickLinks';
@@ -18,14 +18,13 @@ type HomeProps = {
 
 export const Home = ({ onNavigate }: HomeProps) => {
   const insets = useSafeAreaInsets();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
   const [accountModalVisible, setAccountModalVisible] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const alertsOffset = useRef(0);
   const { setStatus } = useAuth();
+  const { profile, loading, error: profileError } = useUserProfile();
   const {
     accounts,
     selectedAccount,
@@ -35,26 +34,6 @@ export const Home = ({ onNavigate }: HomeProps) => {
     accountError,
   } = useAccountSelection();
   const router = useRouter();
-
-  useEffect(() => {
-    let active = true;
-
-    const loadHome = async () => {
-      try {
-        const user = await User.GetInfo();
-        if (active) setProfile(user);
-      } catch (error) {
-        console.error('Unable to load signed-in user information:', error);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void loadHome();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -97,9 +76,22 @@ export const Home = ({ onNavigate }: HomeProps) => {
           changeAccount={setSelectedAccountId}
         />
 
-        <HomeQuickLinks onNavigate={onNavigate} onOpenAccountModal={() => setAccountModalVisible(true)} />
+        <HomeQuickLinks
+          onNavigate={onNavigate}
+          onOpenAccountModal={() => setAccountModalVisible(true)}
+          profile={profile}
+        />
+        {profileError ? (
+          <C.Alert tone="error" title="Profile unavailable" message={profileError} />
+        ) : null}
         {selectedAccount && <SalesChart scope={{ type: 'account', accountId: selectedAccount.account_id }} />}
         <C.StatusAlerts />
+        {profile?.is_account_admin === true ? (
+          <C.Buttons.Secondary
+            label="Manage users"
+            onPress={() => router.push('/ManageUsers')}
+          />
+        ) : null}
       </C.Container>
 
       <View pointerEvents="box-none" style={styles.userButton}>

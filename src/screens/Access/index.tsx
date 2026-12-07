@@ -5,6 +5,7 @@ import { Site } from '../../api';
 import * as C from '../../components';
 import { createIdempotencyKey } from '../../helpers/idempotency';
 import { useAccountSelection } from '../../hooks/account-selection-context';
+import { useUserProfile } from '../../hooks/user-profile-context';
 import type { BreakPeriod, Day, RuleType, Rule as SiteAccessRule } from '../../types';
 import { SiteAccessRules } from './Components';
 import { Helper as H } from './helpers';
@@ -14,6 +15,8 @@ import { styles } from './styles';
 export const Access = () => {
   const { width } = useWindowDimensions();
   const wide = width >= 800;
+  const { profile, loading: loadingProfile } = useUserProfile();
+  const HAS_PRIVS = profile?.can_edit_access_rules === true;
   const {
     selectedAccount,
     selectedAccountId,
@@ -50,7 +53,7 @@ export const Access = () => {
   const ruleLoadRequest = useRef(0);
 
   useEffect(() => {
-    if (loadingAccounts || accountError || !selectedAccountId) return;
+    if (!HAS_PRIVS || loadingAccounts || accountError || !selectedAccountId) return;
 
     const controller = new AbortController();
     let active = true;
@@ -75,7 +78,7 @@ export const Access = () => {
       active = false;
       controller.abort();
     };
-  }, [accountError, loadingAccounts, reloadRules, selectedAccountId]);
+  }, [HAS_PRIVS, accountError, loadingAccounts, reloadRules, selectedAccountId]);
 
   const resetForm = () => {
     ruleLoadRequest.current += 1;
@@ -239,6 +242,19 @@ export const Access = () => {
     onUntilFurtherNoticeChange: setUntilFurtherNotice, wide,
   };
   const informationProps = { information, onInformationChange: setInformation };
+
+  if (loadingProfile) return <C.Loader />;
+  if (!HAS_PRIVS) {
+    return (
+      <C.Container contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+        <C.Alert
+          tone="error"
+          title="Access unavailable"
+          message="Your account does not have permission to manage site access rules."
+        />
+      </C.Container>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.page} edges={['top']}>

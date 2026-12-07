@@ -14,6 +14,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as C from '../../components';
 import { useTheme } from '../../hooks/use-theme';
+import { useUserProfile } from '../../hooks/user-profile-context';
 import { Access } from '../../screens/Access';
 // import { ComponentsDemo } from '../../screens/ComponentsDemo';
 import { Home } from '../../screens/Home';
@@ -47,9 +48,11 @@ type ScreenProps = {
 };
 
 const LandscapeNavigation = ({
+  routes,
   activeRoute,
   onSelectRoute,
 }: {
+  routes: Route[];
   activeRoute: Route;
   onSelectRoute: (route: Route) => void;
 }) => {
@@ -95,7 +98,20 @@ export const Router = () => {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const keyboardVisible = useKeyboardState((state) => state.isVisible);
+  const { profile } = useUserProfile();
   const landscapeWeb = Platform.OS === 'web' && width > height;
+  const visibleRoutes = routes.filter((route) => {
+    if (route.label === 'Home') return true;
+    if (route.label === 'Machines') return profile?.can_view_machines === true;
+    if (route.label === 'Access') return profile?.can_edit_access_rules === true;
+    return Boolean(
+      profile?.can_view_machines ||
+      profile?.can_view_invoices ||
+      profile?.can_request_service ||
+      profile?.can_edit_delivery ||
+      profile?.can_edit_care_schedule
+    );
+  });
   const [activeRoute, setActiveRoute] = useState<Route>(routes[0]);
   const [transitionDirection, setTransitionDirection] = useState<1 | -1>(1);
   const [hasNavigated, setHasNavigated] = useState(false);
@@ -105,8 +121,9 @@ export const Router = () => {
   const selectRoute = (route: Route, selection: MachineSelection | null = null) => {
     if (pendingRoute) return;
 
-    const currentIndex = routes.indexOf(activeRoute);
-    const nextIndex = routes.indexOf(route);
+    if (!visibleRoutes.includes(route)) return;
+    const currentIndex = visibleRoutes.indexOf(activeRoute);
+    const nextIndex = visibleRoutes.indexOf(route);
     if (nextIndex === currentIndex) return;
 
     setMachineSelection(selection);
@@ -128,10 +145,10 @@ export const Router = () => {
         return;
       }
 
-      const currentIndex = routes.indexOf(activeRoute);
+      const currentIndex = visibleRoutes.indexOf(activeRoute);
       const nextIndex = currentIndex + (event.translationX < 0 ? 1 : -1);
-      if (nextIndex >= 0 && nextIndex < routes.length) {
-        selectRoute(routes[nextIndex]);
+      if (nextIndex >= 0 && nextIndex < visibleRoutes.length) {
+        selectRoute(visibleRoutes[nextIndex]);
       }
     },
   });
@@ -140,11 +157,11 @@ export const Router = () => {
     if (supportRoute) selectRoute(supportRoute);
   };
   const navigate = (destination: HomeQuickLinkRoute) => {
-    const targetRoute = routes.find((route) => route.label === destination);
+    const targetRoute = visibleRoutes.find((route) => route.label === destination);
     if (targetRoute) selectRoute(targetRoute);
   };
   const openMachine = (accountId: string, machineId: string) => {
-    const machinesRoute = routes.find((route) => route.label === 'Machines');
+    const machinesRoute = visibleRoutes.find((route) => route.label === 'Machines');
     if (machinesRoute) selectRoute(machinesRoute, { accountId, machineId });
   };
 
@@ -162,7 +179,11 @@ export const Router = () => {
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       {landscapeWeb && !keyboardVisible && (
-        <LandscapeNavigation activeRoute={activeRoute} onSelectRoute={selectRoute} />
+        <LandscapeNavigation
+          routes={visibleRoutes}
+          activeRoute={activeRoute}
+          onSelectRoute={selectRoute}
+        />
       )}
       <GestureDetector gesture={swipeGesture}>
         <Animated.View
@@ -198,7 +219,7 @@ export const Router = () => {
           { paddingBottom: Math.max(insets.bottom, 24) },
         ]}
       >
-        {routes.map((route) => (
+        {visibleRoutes.map((route) => (
           <Button
             key={route.label}
             icon={

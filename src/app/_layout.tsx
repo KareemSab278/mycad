@@ -10,6 +10,7 @@ import { AlertProvider } from '../components/Alert/Alert';
 import { AccountSelectionProvider } from '../hooks/account-selection-context';
 import { AuthProvider, useAuth } from '../hooks/auth-context';
 import { ColorSchemeProvider } from '../hooks/color-scheme-context';
+import { UserProfileProvider } from '../hooks/user-profile-context';
 import { useColorScheme } from '../hooks/use-color-scheme';
 import { SignIn } from '../screens/SignIn';
 
@@ -69,6 +70,7 @@ const AppNavigation = () => {
               <Stack.Screen name="Machines" />
               <Stack.Screen name="Orders" />
               <Stack.Screen name="ComponentsDemo" />
+              <Stack.Screen name="ManageUsers" />
               <Stack.Screen
                 name="DeliveryScheduleEditor"
                 options={{ gestureEnabled: Platform.OS === 'ios' }}
@@ -93,7 +95,9 @@ const AuthenticatedNavigation = () => {
 
   return status === 'signedIn' ? (
     <AccountSelectionProvider>
-      <AppNavigation />
+      <UserProfileProvider>
+        <AppNavigation />
+      </UserProfileProvider>
     </AccountSelectionProvider>
   ) : (
     <AppNavigation />

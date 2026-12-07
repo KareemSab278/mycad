@@ -16,6 +16,7 @@ import { isApiError } from '../../api/apiMethods';
 import * as C from '../../components';
 import { createIdempotencyKey } from '../../helpers/idempotency';
 import { useTheme } from '../../hooks/use-theme';
+import { useUserProfile } from '../../hooks/user-profile-context';
 import type {
   DeliveryScheduleOrder,
   DeliveryScheduleProduct,
@@ -69,6 +70,8 @@ const getUpdateError = (error: unknown) => {
 
 export const DeliveryScheduleEditor = () => {
   const theme = useTheme();
+  const { profile, loading: loadingProfile } = useUserProfile();
+  const HAS_PRIVS = profile?.can_edit_delivery === true;
   const {
     account_id: accountParam,
     order_no: orderParam,
@@ -94,7 +97,7 @@ export const DeliveryScheduleEditor = () => {
   const pendingUpdate = useRef<{ fingerprint: string; key: string } | null>(null);
 
   useEffect(() => {
-    if (invalidRoute) return;
+    if (!HAS_PRIVS || invalidRoute) return;
 
     const controller = new AbortController();
     let active = true;
@@ -127,7 +130,7 @@ export const DeliveryScheduleEditor = () => {
       active = false;
       controller.abort();
     };
-  }, [accountId, invalidRoute, orderNo, reloadCount]);
+  }, [HAS_PRIVS, accountId, invalidRoute, orderNo, reloadCount]);
 
   const currentResult = result?.accountId === accountId ? result : null;
   const order = currentResult?.schedule.find(({ header }) => header.order_no === orderNo);
@@ -176,6 +179,7 @@ export const DeliveryScheduleEditor = () => {
   };
 
   const submitDeliverySchedule = async () => {
+    if (!HAS_PRIVS) return;
     const body = getUpdateBody();
     if (!body || submitting) return;
 
@@ -208,6 +212,21 @@ export const DeliveryScheduleEditor = () => {
   const choicesEmptyText = productSearch
     ? 'No products match your search.'
     : 'No products are available in this list.';
+
+  if (loadingProfile) return <C.Loader />;
+  if (!HAS_PRIVS) {
+    return (
+      <SafeAreaView style={styles.deliveryPage} edges={['top']}>
+        <C.Container contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+          <C.Alert
+            tone="error"
+            title="Delivery editing unavailable"
+            message="Your account does not have permission to edit delivery schedules."
+          />
+        </C.Container>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView

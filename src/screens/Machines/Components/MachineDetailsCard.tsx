@@ -10,8 +10,14 @@ type Props = {
   entry: AccountMachine;
   onRequest: (type: RequestType, machineKey: string) => void;
   hasActiveServiceCall: boolean;
+  canRequestService: boolean;
 };
-export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: Props) => {
+export const MachineDetailsCard = ({
+  entry,
+  onRequest,
+  hasActiveServiceCall,
+  canRequestService,
+}: Props) => {
   const imageBaseUrl = process.env.EXPO_PUBLIC_MACHINE_IMAGE_URL?.replace(/\/+$/, '');
   const [actionsModalOpen, setActionsModalOpen] = useState(false);
   const imageSource = imageBaseUrl
@@ -90,10 +96,12 @@ export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: P
             </View>
           ) : null}
 
-          <C.Buttons.Secondary
-            label="Support"
-            onPress={() => setActionsModalOpen(true)}
-          />
+          {canRequestService ? (
+            <C.Buttons.Secondary
+              label="Support"
+              onPress={() => setActionsModalOpen(true)}
+            />
+          ) : null}
           <C.Buttons.Secondary
             label={`Service history`}
             onPress={() => setServiceHistoryVisible(true)}
@@ -118,6 +126,7 @@ export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: P
         }}
       />
 
+      {canRequestService ? (
       <C.Modal visible={actionsModalOpen} onClose={() => setActionsModalOpen(false)}>
         <View style={styles.modalContent}>
           <C.Typography text="What do you need help with?" variant="title" />
@@ -139,6 +148,7 @@ export const MachineDetailsCard = ({ entry, onRequest, hasActiveServiceCall }: P
           />
         </View>
       </C.Modal>
+      ) : null}
     </>
   );
 };
