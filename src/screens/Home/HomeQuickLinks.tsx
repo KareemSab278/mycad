@@ -45,7 +45,7 @@ export const HomeQuickLinks = ({ onNavigate, onOpenAccountModal }: Props) => {
       onPress: () => onNavigate('Support'),
     },
     {
-      title: 'All account machines',
+      title: 'View my machines',
       description: 'Browse machines linked to your accounts.',
       Icon: PcCase,
       onPress: () => onNavigate('Machines'),
