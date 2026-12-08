@@ -70,7 +70,10 @@ const AppNavigation = () => {
               <Stack.Screen name="Machines" />
               <Stack.Screen name="Orders" />
               <Stack.Screen name="ComponentsDemo" />
-              <Stack.Screen name="ManageUsers" />
+              <Stack.Screen
+                name="ManageUsers"
+                options={{ gestureEnabled: Platform.OS === 'ios' }}
+              />
               <Stack.Screen
                 name="DeliveryScheduleEditor"
                 options={{ gestureEnabled: Platform.OS === 'ios' }}

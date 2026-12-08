@@ -1,5 +1,5 @@
 import type { CareScheduleItem, Rule, RuleInput, Saved, Scalar } from '../types';
-import { Api } from './apiMethods';
+import { Api, withApiLogging } from './apiMethods';
 import { accountPath, recordId } from './paths';
 
 const siteAccessPath = (account: string) => `${accountPath(account)}/site-access`;
@@ -15,11 +15,11 @@ const Create = (
   body: RuleInput,
   key: string,
   signal?: AbortSignal,
-) => Api.Post<Saved & { restriction_id: string | number }>(
+) => withApiLogging(`Create site access rule for account ${account}`, () => Api.Post<Saved & { restriction_id: string | number }>(
   siteAccessPath(account),
   body,
   { key, signal },
-);
+));
 
 const Update = (
   account: string,
@@ -30,11 +30,11 @@ const Update = (
   signal?: AbortSignal,
 ) => {
   const updateBody = Object.assign({}, body, { version });
-  return Api.Patch<Saved & { restriction_id: string | number }>(
+  return withApiLogging(`Update site access rule ${rule} for account ${account}`, () => Api.Patch<Saved & { restriction_id: string | number }>(
     `${siteAccessPath(account)}/${recordId(rule)}`,
     updateBody,
     { key, signal },
-  );
+  ));
 };
 
 const Delete = (

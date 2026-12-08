@@ -1,6 +1,7 @@
 import * as LS from '../storage';
 import type { LoginSession, Profile } from '../types';
 import type { UnauthorizedHandler } from './apiMethods';
+import { normalizeProfile } from './user';
 import {
   Api,
   createApiError,
@@ -38,7 +39,7 @@ export const Auth = {
     if (await LS.Creds.getToken() !== session.access_token) {
       throw new Error('Could not save your session. Please try again.');
     }
-    return session.user;
+    return normalizeProfile(session.user);
   },
 
   CheckToken: async (signal?: AbortSignal): Promise<boolean> => {
@@ -49,7 +50,7 @@ export const Auth = {
     }
 
     try {
-      await Api.Get<Profile>('/me', { signal });
+      normalizeProfile(await Api.Get<LoginSession['user']>('/me', { signal }));
       return true;
     } catch (error) {
       if (isApiError(error) && error.status === 401) {
