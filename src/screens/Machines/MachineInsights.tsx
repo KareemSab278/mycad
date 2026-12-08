@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as C from '../../components';
 import { useUserProfile } from '../../hooks/user-profile-context';
@@ -30,7 +30,7 @@ export const MachineInsights = () => {
   }
 
   return (
-    <C.Container contentContainerStyle={{ paddingTop: insets.top + 12 }}>
+    <C.Container contentContainerStyle={{ paddingTop: Platform.OS === 'ios' ? 12 : insets.top + 12 }}>
       <View style={{ gap: 16, paddingBottom: 24 }}>
         {validMachineId ? (
           <>

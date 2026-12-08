@@ -216,7 +216,10 @@ export const DeliveryScheduleEditor = () => {
   if (loadingProfile) return <C.Loader />;
   if (!HAS_PRIVS) {
     return (
-      <SafeAreaView style={styles.deliveryPage} edges={['top']}>
+      <SafeAreaView
+        style={styles.deliveryPage}
+        edges={Platform.OS === 'ios' ? ['bottom'] : ['top', 'bottom']}
+      >
         <C.Container contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
           <C.Alert
             tone="error"
@@ -230,7 +233,7 @@ export const DeliveryScheduleEditor = () => {
 
   return (
     <SafeAreaView
-      edges={['top', 'bottom']}
+      edges={Platform.OS === 'ios' ? ['bottom'] : ['top', 'bottom']}
       style={[styles.deliveryPage, { backgroundColor: theme.background }]}
     >
       <KeyboardAvoidingView

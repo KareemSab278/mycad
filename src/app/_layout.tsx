@@ -14,6 +14,14 @@ import { UserProfileProvider } from '../hooks/user-profile-context';
 import { useColorScheme } from '../hooks/use-color-scheme';
 import { SignIn } from '../screens/SignIn';
 
+const backOnlyScreenOptions = {
+  headerShown: Platform.OS === 'ios',
+  title: '',
+  headerBackTitle: Platform.OS === 'ios' ? '' : undefined,
+  headerBackButtonDisplayMode: Platform.OS === 'ios' ? 'minimal' : 'default',
+  gestureEnabled: Platform.OS === 'ios',
+} as const;
+
 const ReauthenticationModal = () => {
   const { reauthenticationRequired, setReauthenticationRequired } = useAuth();
   const insets = useSafeAreaInsets();
@@ -70,16 +78,13 @@ const AppNavigation = () => {
               <Stack.Screen name="Machines" />
               <Stack.Screen name="Orders" />
               <Stack.Screen name="ComponentsDemo" />
-              <Stack.Screen
-                name="ManageUsers"
-                options={{ gestureEnabled: Platform.OS === 'ios' }}
-              />
+              <Stack.Screen name="ManageUsers" options={backOnlyScreenOptions} />
               <Stack.Screen
                 name="DeliveryScheduleEditor"
-                options={{ gestureEnabled: Platform.OS === 'ios' }}
+                options={backOnlyScreenOptions}
               />
               <Stack.Screen name='MachineInsights'
-                options={{ gestureEnabled: Platform.OS === 'ios' }}
+                options={backOnlyScreenOptions}
               />
             </Stack.Protected>
             <Stack.Protected guard={status === 'signedOut'}>
