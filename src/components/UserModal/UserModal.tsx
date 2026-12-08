@@ -9,6 +9,8 @@ type UserModalProps = {
   visible: boolean;
   onVisibleChange: (visible: boolean) => void;
   email: string;
+  isAccountAdmin: boolean;
+  onManageUsers: () => void;
   accountNames?: string[];
   signingOut: boolean;
   signOutError: boolean;
@@ -19,6 +21,8 @@ export const UserModal = ({
   visible,
   onVisibleChange,
   email,
+  isAccountAdmin,
+  onManageUsers,
   accountNames,
   signingOut,
   signOutError,
@@ -82,13 +86,21 @@ export const UserModal = ({
                 <Typography text={`${accountNames.map(name => name.trim()).join(', ')}`} variant="caption" />
               </>
             ) : null}
+            {isAccountAdmin ? (
+              <Buttons.Secondary
+                label="Manage users"
+                onPress={() => {
+                  closeModal();
+                  onManageUsers();
+                }}
+              />
+            ) : null}
             <Buttons.Danger
               label="Sign Out"
               onPress={() => {
                 setConfirmingSignOut(true);
               }}
             />
-            <Buttons.Secondary label="Close" onPress={closeModal} />
           </View>
         )}
       </Modal>

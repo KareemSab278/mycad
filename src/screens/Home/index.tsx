@@ -86,12 +86,6 @@ export const Home = ({ onNavigate }: HomeProps) => {
         ) : null}
         {selectedAccount && <SalesChart scope={{ type: 'account', accountId: selectedAccount.account_id }} />}
         <C.StatusAlerts />
-        {profile?.is_account_admin === true ? (
-          <C.Buttons.Secondary
-            label="Manage users"
-            onPress={() => router.push('/ManageUsers')}
-          />
-        ) : null}
       </C.Container>
 
       <View pointerEvents="box-none" style={styles.userButton}>
@@ -99,6 +93,8 @@ export const Home = ({ onNavigate }: HomeProps) => {
           visible={accountModalVisible}
           onVisibleChange={setAccountModalVisible}
           email={profile?.email ?? ''}
+          isAccountAdmin={profile?.is_account_admin === true}
+          onManageUsers={() => router.push('/ManageUsers')}
           accountNames={accounts.map(account => account.company_name)}
           signingOut={signingOut}
           signOutError={signOutError}
