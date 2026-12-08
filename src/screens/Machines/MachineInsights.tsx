@@ -30,7 +30,7 @@ export const MachineInsights = () => {
   }
 
   return (
-    <C.Container contentContainerStyle={{ paddingTop: Platform.OS === 'ios' ? 12 : insets.top + 12 }}>
+    <C.Container contentContainerStyle={{ paddingTop: Platform.OS === 'ios' ? 100 : insets.top + 12 }}>
       <View style={{ gap: 16, paddingBottom: 24 }}>
         {validMachineId ? (
           <>
