@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { User } from '../../api';
 import * as C from '../../components';
@@ -66,12 +66,8 @@ export const ManageUsers = () => {
   }
 
   return (
-    <C.Container
-      contentContainerStyle={{
-        paddingTop: Platform.OS === 'ios' ? 16 : insets.top + 16,
-      }}
-    >
-      <View style={{ gap: 16 }}>
+    <C.Container contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingTop: insets.top + 12 }}>
+      <View style={{ gap: 16, marginTop: 40 }}>
         <C.Typography text="Manage users" variant="heading" />
         <C.Box title="Find a user" description="Search using the user's full email address.">
           <C.TextField
