@@ -112,7 +112,7 @@ export const ServiceHistoryModal = ({ visible, onClose, scope }: Props) => {
             })}
           </ScrollView>
         )}
-        <C.Buttons.Secondary label="Close" onPress={onClose} />
+        <C.Buttons.Ghost label="Close" onPress={onClose} />
       </View>
     </C.Modal>
   );
