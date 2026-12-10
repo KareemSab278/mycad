@@ -7,5 +7,6 @@ export * from './machines';
 export * from './orders';
 export * from './site';
 export * from './statistics';
+export * from './subUsers';
 export * from './user';
 

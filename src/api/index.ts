@@ -10,4 +10,5 @@ export { Sales } from './sales';
 export { Site } from './site';
 export { Support } from './support';
 export { User } from './user';
+export { SubUsers } from './subUsers';
 export { NotificationToken } from './notificationTokens';

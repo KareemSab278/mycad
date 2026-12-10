@@ -63,6 +63,7 @@ The public barrel in `index.ts` exports these callers:
 | `Site` | List, get, create, update, and delete site-access rules; placeholder for care schedules |
 | `Support` | Submit a query about an invoice |
 | `User` | Get the current user's profile; search active users by full email address (account admins only) |
+| `SubUsers` | List active and removed sub-users, create sub-users, attach searched existing users, update permissions, resend invitations, and remove access (account admins only) |
 | `NotificationToken` | Register the device's Expo push token |
 
 Other unimplemented placeholder operations reject with an explicit not-implemented error and do not make network requests or return sample data. Machine service-request writes send the selected `account_id`, machine `site`/location, and `machine_id`, plus a brief `summary` and the full `description`. The contact `phone` is optional and is omitted when blank; the API stores it as an empty string. Refund requests also send the reason and purchase details. The API must validate that the selected account and site own the machine; caller identity and status remain server-derived.
@@ -70,3 +71,16 @@ Other unimplemented placeholder operations reject with an explicit not-implement
 Account codes used in account-scoped paths must match one uppercase letter followed by three digits. Record IDs must be positive decimal integers of at most 10 digits; machine IDs must be positive decimal integers of at most 9 digits.
 
 The mobile user search endpoint is `GET /users/search?email=...`. It performs an exact, case-insensitive email match and returns an active user's profile. Only account administrators may search; the API returns `403` for other users and `404` when there is no active match.
+
+Sub-user management calls use the signed-in mobile customer token and an idempotency key on every write:
+
+- `GET /sub-users` lists the administrator's active and removed sub-users.
+- `POST /sub-users` creates a sub-user and submits an activation email.
+- `POST /sub-users/attach` attaches an existing user found by email without changing their login.
+- `PUT /sub-users/{user_id}/permissions` updates one or more of the six customer permissions.
+- `POST /sub-users/{user_id}/invitation` resends the activation email.
+- `DELETE /sub-users/{user_id}` removes account access and permissions but retains the identity.
+
+The list response is `{ "users": [{ "user_id": 2468, "email": "alex@example.com", "firstname": "Alex", "lastname": "Taylor", "status": "active", "permissions": { "can_view_invoices": true, "can_edit_access_rules": false, "can_view_machines": true, "can_request_service": true, "can_edit_delivery": true, "can_edit_care_schedule": true } }] }`. Include removed users with `status: "removed"` and cleared permissions. Retain the admin-to-sub-user relationship when removing access so this history remains scoped to the managing admin.
+
+The attach endpoint must reject users who are already sub-users or account administrators. It should attach the searched identity to the administrator's current linked accounts and grant only the administrator's current customer permissions. The client searches by exact email first and does not display a non-sub-user's permissions.
