@@ -125,7 +125,7 @@ export const styles = StyleSheet.create({
   },
   serviceHistoryScroll: {
     flexGrow: 0,
-    maxHeight: '85%',
+    maxHeight: '95%',
   },
   maintenanceHistoryScroll: {
     flexGrow: 0,

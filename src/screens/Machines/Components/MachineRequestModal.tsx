@@ -169,11 +169,6 @@ export const MachineRequestModal = ({
                 : !summary.trim() || !description.trim())
             }
           />
-          <C.Buttons.Secondary
-            label="Cancel"
-            onPress={onClose}
-            isDisabled={submitting}
-          />
         </KeyboardAwareScrollView>
       </C.Modal>
       <C.Modal
@@ -192,7 +187,6 @@ export const MachineRequestModal = ({
             onPress={() => setDatePickerVisible(false)}
             isDisabled={!purchaseDate}
           />
-          <C.Buttons.Secondary label="Cancel" onPress={() => setDatePickerVisible(false)} />
         </View>
       </C.Modal>
     </>

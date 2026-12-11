@@ -233,7 +233,6 @@ export const MachineGrid = ({
             ) : null}
           </View>
         )}
-        <C.Buttons.Secondary label="Cancel" onPress={() => setScannerOpen(false)} />
       </C.Modal>
 
       {scanAlert ? (

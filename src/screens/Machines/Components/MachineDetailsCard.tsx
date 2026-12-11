@@ -142,10 +142,6 @@ export const MachineDetailsCard = ({
             label="Request refund"
             onPress={() => request('Refund')}
           />
-          <C.Buttons.Secondary
-            label="Cancel"
-            onPress={() => setActionsModalOpen(false)}
-          />
         </View>
       </C.Modal>
       ) : null}

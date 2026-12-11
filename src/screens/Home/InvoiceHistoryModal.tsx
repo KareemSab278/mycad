@@ -70,7 +70,7 @@ export const InvoiceHistoryModal = ({ visible, onClose }: InvoiceHistoryModalPro
           </View>
         ))}
       </ScrollView>
-      <C.Buttons.Ghost label="Close" onPress={close} />
+      {/* <C.Buttons.Ghost label="Close" onPress={close} /> */}
     </C.Modal>
   );
 };

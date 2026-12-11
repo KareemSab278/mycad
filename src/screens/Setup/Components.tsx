@@ -315,7 +315,7 @@ export const SetupStepModal = ({
               <C.Buttons.Primary label="Continue to confirmation" onPress={onSubmit} />
             )}
           </View>
-          <C.Buttons.Ghost label="Cancel" onPress={onClose} />
+          {/* <C.Buttons.Ghost label="Cancel" onPress={onClose} /> */}
         </>
         )}
     </C.Modal>

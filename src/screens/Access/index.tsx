@@ -391,7 +391,6 @@ export const Access = () => {
             }}
           />
         )}
-        <C.Buttons.Secondary label="Cancel" onPress={() => setDatePicker(null)} />
       </C.Modal>
 
       {saveNotice > 0 && (

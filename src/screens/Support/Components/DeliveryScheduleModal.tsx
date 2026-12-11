@@ -119,7 +119,6 @@ export const DeliveryScheduleModal = ({
             })}
           </ScrollView>
         )}
-        <C.Buttons.Secondary label="Close" onPress={onClose} />
       </View>
     </C.Modal>
   );

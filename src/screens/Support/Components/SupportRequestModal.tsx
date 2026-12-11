@@ -58,10 +58,6 @@ export const SupportRequestModal = ({
       contentContainerStyle={styles.modalContent}
     >
       <C.Typography text="Ask for help" variant="title" />
-      <C.Typography
-        text="Choose a machine for your selected account, optionally add a contact number, and describe the issue. Your caller name and email come from your signed-in session."
-        variant="caption"
-      />
       {accountError ? (
         <C.Alert tone="error" title="Account unavailable" message={accountError} />
       ) : loadingAccount ? (
@@ -88,6 +84,10 @@ export const SupportRequestModal = ({
           />
         </View>
       )}
+      <C.Typography
+        text="Ask for help for a machine directly from the machines page if you can't find it here."
+        variant="caption"
+      />
       <C.TextField
         label="Contact number (optional)"
         value={contactNumber}
@@ -129,11 +129,6 @@ export const SupportRequestModal = ({
           !summary.trim() ||
           !description.trim()
         }
-      />
-      <C.Buttons.Secondary
-        label="Cancel"
-        onPress={onClose}
-        isDisabled={submitting}
       />
     </KeyboardAwareScrollView>
   </C.Modal>
