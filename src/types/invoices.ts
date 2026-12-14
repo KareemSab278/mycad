@@ -1,15 +1,17 @@
+export type InvoiceAmount = string | number | null;
+
 export type InvoiceRecord = {
-  invoice_id: string;
+  invoice_id: string | number;
   account_id: string;
   company_name: string;
-  period_start: string;
-  period_end: string;
-  ex_vat_total: string | null;
-  vat_total: string | null;
-  total: string | null;
-  order_no: string;
-  vat_rate: string | null;
-  split_credit: string | null;
+  period_start: string | number;
+  period_end: string | number;
+  ex_vat_total: InvoiceAmount;
+  vat_total: InvoiceAmount;
+  total: InvoiceAmount;
+  order_no: string | null;
+  vat_rate: InvoiceAmount;
+  split_credit: InvoiceAmount;
 };
 
 export type InvoiceDetail = Pick<
@@ -26,17 +28,17 @@ export type InvoiceDetail = Pick<
   | 'vat_rate'
   | 'split_credit'
 > & {
-  address1: string;
-  address2: string;
-  address3: string;
-  address4: string;
-  postcode: string;
+  address1: string | null;
+  address2: string | null;
+  address3: string | null;
+  address4: string | null;
+  postcode: string | null;
   lines: {
-    item_type: string;
-    quantity: string;
+    item_type: string | number;
+    quantity: string | number;
     description: string | null;
-    value: string | null;
-    machine_id: string;
+    value: InvoiceAmount;
+    machine_id: string | number | null;
   }[];
 };
 
