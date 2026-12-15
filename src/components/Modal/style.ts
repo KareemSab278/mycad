@@ -27,6 +27,6 @@ export const styles = StyleSheet.create({
   closeButton: {
     position: 'absolute',
     right: 0,
-    top: 2,
+    padding: 10,
   }
 });

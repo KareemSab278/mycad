@@ -1,12 +1,10 @@
-import { CircleX } from 'lucide-react-native';
-// import { Minimize } from 'lucide-react-native';
-// import { Minimize2 } from 'lucide-react-native';
+// import { CircleX, Minimize } from 'lucide-react-native';
+import { Minimize2 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import type { ModalProps as NativeModalProps, StyleProp, ViewStyle } from 'react-native';
 import { KeyboardAvoidingView, Modal as NativeModal, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/use-theme';
-import { CircleButton } from '../Buttons/Buttons';
 import { styles } from './style';
 
 export type ModalProps = Pick<NativeModalProps, 'animationType' | 'presentationStyle'> & {
@@ -68,16 +66,17 @@ export const Modal = ({
               contentStyle,
             ]}
           >
+            {children}
             {canClose ? (
-              <CircleButton
+              <Pressable
                 accessibilityLabel="Close modal"
                 accessibilityRole="button"
-                style={[styles.closeButton, { backgroundColor: theme.backgroundElement }]}
-                label={<CircleX color={'grey'} />}
+                style={styles.closeButton}
                 onPress={onClose}
-              />
+              >
+                <Minimize2 size={25} color={'grey'} />
+              </Pressable>
             ) : null}
-            {children}
           </View>
         </View>
       </KeyboardAvoidingView>
