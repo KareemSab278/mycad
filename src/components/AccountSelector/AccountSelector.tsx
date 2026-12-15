@@ -20,7 +20,7 @@ export const AccountSelector = ({
 
     return (
         <C.Box
-            title={accounts.length === 1 ? 'Selected account' : 'Select an account'}
+            title={accounts.length === 1 ? 'Your account' : 'Select an account'}
             description={accounts.length > 1 ? "Select the account you want to use across the app" : undefined}
         >
             {loadingAccount ? (
