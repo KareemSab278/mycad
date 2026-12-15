@@ -17,10 +17,8 @@ export const InvoiceHistoryModal = ({ visible, onClose }: InvoiceHistoryModalPro
   const { selectedAccountId } = useAccountSelection();
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [linkError, setLinkError] = useState(false);
-  const [nextPage, setNextPage] = useState<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
   const openInvoice = async (invoiceId: string | number) => {
@@ -34,13 +32,11 @@ export const InvoiceHistoryModal = ({ visible, onClose }: InvoiceHistoryModalPro
     }
   };
 
-  const loadInvoices = useCallback(async (page = 1, append = false) => {
+  const loadInvoices = useCallback(async () => {
     if (!selectedAccountId) {
       setInvoices([]);
-      setNextPage(null);
       setError('Select an account to view invoices.');
       setLoading(false);
-      setLoadingMore(false);
       return;
     }
 
@@ -48,22 +44,15 @@ export const InvoiceHistoryModal = ({ visible, onClose }: InvoiceHistoryModalPro
     const controller = new AbortController();
     controllerRef.current = controller;
     setError('');
-    if (append) setLoadingMore(true);
-    else {
-      setLoading(true);
-      setInvoices([]);
-      setNextPage(null);
-    }
+    setLoading(true);
+    setInvoices([]);
     try {
       const result = await InvoiceApi.GetAll({
         account: selectedAccountId,
-        page,
-        page_size: 50,
         sort: 'invoice_desc',
       }, controller.signal);
       if (controller.signal.aborted) return;
-      setInvoices((current) => append ? [...current, ...result.invoices] : result.invoices);
-      setNextPage(result.next_page);
+      setInvoices(result.invoices);
     } catch (requestError) {
       if (!controller.signal.aborted) {
         console.error('Unable to load invoice history:', requestError);
@@ -73,7 +62,6 @@ export const InvoiceHistoryModal = ({ visible, onClose }: InvoiceHistoryModalPro
       if (controllerRef.current === controller) {
         controllerRef.current = null;
         setLoading(false);
-        setLoadingMore(false);
       }
     }
   }, [selectedAccountId]);
@@ -144,13 +132,6 @@ export const InvoiceHistoryModal = ({ visible, onClose }: InvoiceHistoryModalPro
           </View>
         ))}
       </ScrollView>
-      {nextPage !== null && !error ? (
-        <C.Buttons.Secondary
-          label={loadingMore ? 'Loading...' : 'Load more invoices'}
-          isDisabled={loadingMore}
-          onPress={() => { void loadInvoices(nextPage, true); }}
-        />
-      ) : null}
     </C.Modal>
   );
 };
