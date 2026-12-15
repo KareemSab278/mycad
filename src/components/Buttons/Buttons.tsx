@@ -16,7 +16,7 @@ interface VariantStyles {
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 export type ButtonProps = DistributiveOmit<ButtonRootProps, 'variant' | 'feedbackVariant' | 'animation'> & {
-  label?: string;
+  label?: string | ReactNode;
   children?: ReactNode;
   icon?: ReactNode;
   variant?: ButtonVariant;

@@ -24,4 +24,9 @@ export const styles = StyleSheet.create({
     width: '100%',
     zIndex: 1,
   },
+  closeButton: {
+    position: 'absolute',
+    right: 0,
+    top: 2,
+  }
 });
