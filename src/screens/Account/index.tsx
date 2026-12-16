@@ -13,7 +13,11 @@ import { DeliveryScheduleModal } from '../Support/Components';
 import { ServiceActivity } from './ServiceActivity';
 
 type Props = {
-  onOpenMachine?: (accountId: string, machineId: string) => void;
+  onOpenMachine?: (
+    accountId: string,
+    machineId: string,
+    intent?: 'service_history',
+  ) => void;
 };
 
 export const Account = ({ onOpenMachine }: Props) => {
@@ -63,6 +67,11 @@ export const Account = ({ onOpenMachine }: Props) => {
     });
   };
 
+  const openServiceMachine = (accountId: string, machineId: string) => {
+    setServiceHistoryVisible(false);
+    onOpenMachine?.(accountId, machineId, 'service_history');
+  };
+
   if (loading || loadingAccounts) return <C.Loader />;
 
   return (
@@ -103,7 +112,7 @@ export const Account = ({ onOpenMachine }: Props) => {
             ) : null}
             <ServiceActivity
               accountId={selectedAccountId}
-              onOpenMachine={(accountId, machineId) => onOpenMachine?.(accountId, machineId)}
+              onOpenMachine={openServiceMachine}
             />
           </>
         ) : (
@@ -129,6 +138,7 @@ export const Account = ({ onOpenMachine }: Props) => {
           visible={serviceHistoryVisible}
           onClose={() => setServiceHistoryVisible(false)}
           scope={{ type: 'account', accountId: selectedAccountId }}
+          onSelectService={(request) => openServiceMachine(request.account_id, request.machine_id)}
         />
       ) : null}
       {canEditDelivery ? (

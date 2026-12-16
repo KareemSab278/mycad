@@ -41,7 +41,11 @@ const routes = [
 type Route = (typeof routes)[number];
 type ScreenProps = {
   onOpenSupport?: () => void;
-  onOpenMachine?: (accountId: string, machineId: string) => void;
+  onOpenMachine?: (
+    accountId: string,
+    machineId: string,
+    intent?: 'service_history',
+  ) => void;
   onNavigate?: (destination: HomeQuickLinkRoute) => void;
 };
 
@@ -167,11 +171,19 @@ export const Router = () => {
       params: { intent: 'report_fault' },
     });
   };
-  const openMachine = (accountId: string, machineId: string) => {
+  const openMachine = (
+    accountId: string,
+    machineId: string,
+    intent?: 'service_history',
+  ) => {
     if (profile?.can_view_machines !== true) return;
     router.push({
       pathname: '/MachineDetails',
-      params: { account_id: accountId, machine_id: machineId },
+      params: {
+        account_id: accountId,
+        machine_id: machineId,
+        ...(intent ? { intent } : {}),
+      },
     });
   };
 

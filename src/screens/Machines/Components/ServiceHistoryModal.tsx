@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Account, Machine } from '../../../api';
 import * as C from '../../../components';
 import { useTheme } from '../../../hooks/use-theme';
@@ -14,9 +14,10 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   scope: Scope;
+  onSelectService?: (request: ServiceHistoryRecord) => void;
 };
 
-export const ServiceHistoryModal = ({ visible, onClose, scope }: Props) => {
+export const ServiceHistoryModal = ({ visible, onClose, scope, onSelectService }: Props) => {
   const accountId = scope.accountId;
   const isMachineHistory = scope.type === 'machine';
   const machineId = isMachineHistory ? scope.machineId : '';
@@ -91,8 +92,16 @@ export const ServiceHistoryModal = ({ visible, onClose, scope }: Props) => {
               ].filter(Boolean).join(' | ');
 
               return (
-                <View
+                <Pressable
                   key={request.service_call_id}
+                  accessibilityRole={onSelectService ? 'button' : undefined}
+                  accessibilityLabel={
+                    onSelectService
+                      ? `Machine ${request.machine_id}, ${request.summary}, ${request.status}`
+                      : undefined
+                  }
+                  disabled={!onSelectService}
+                  onPress={() => onSelectService?.(request)}
                   style={[styles.requestRow, { borderColor: theme.border }]}
                 >
                   <C.Typography text={`Machine ${request.machine_id}`} variant="title" />
@@ -107,7 +116,7 @@ export const ServiceHistoryModal = ({ visible, onClose, scope }: Props) => {
                     ].filter(Boolean).join('\n\n')}
                     variant="caption"
                   />
-                </View>
+                </Pressable>
               );
             })}
           </ScrollView>

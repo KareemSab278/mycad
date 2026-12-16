@@ -142,7 +142,7 @@ export const MachineDetails = () => {
           const requestedMachineKey = requestedMachine ? getMachineKey(requestedMachine) : '';
           setActiveMachineId(requestedMachineKey);
           setRequestMachineId(requestedMachineKey);
-          setSelectedAction(null);
+          setSelectedAction(intent === 'service_history' ? 'history' : null);
         }
       } catch (error) {
         console.error('Unable to load installed machine data:', error);
@@ -161,7 +161,7 @@ export const MachineDetails = () => {
     return () => {
       active = false;
     };
-  }, [HAS_PRIVS, activeAccount, accountError, loadingAccounts, requestedMachineId]);
+  }, [HAS_PRIVS, activeAccount, accountError, intent, loadingAccounts, requestedMachineId]);
 
   const activeMachine = machines.find((entry) => getMachineKey(entry) === activeMachineId);
   const requestMachine = machines.find((entry) => getMachineKey(entry) === requestMachineId) ?? activeMachine;

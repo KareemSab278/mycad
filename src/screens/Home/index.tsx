@@ -74,14 +74,15 @@ export const Home = ({ onNavigate }: HomeProps) => {
           selectedAccountId={selectedAccountId}
           changeAccount={setSelectedAccountId}
         />
-        <C.StatusAlerts excludeServiceActivity />
-
         <HomeQuickLinks
           onNavigate={onNavigate}
           onOpenServiceCalls={() => setServiceCallsVisible(true)}
           onShowInvoices={() => setInvoicesVisible(true)}
           profile={profile}
         />
+        
+        <C.StatusAlerts excludeServiceActivity />
+
         {profileError ? (
           <C.Alert tone="error" title="Profile unavailable" message={profileError} />
         ) : null}
