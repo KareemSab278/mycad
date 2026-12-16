@@ -212,7 +212,7 @@ export const Router = () => {
           />
         </Animated.View>
       </GestureDetector>
-      {!landscapeWeb && !keyboardVisible && <View
+      {!landscapeWeb && !keyboardVisible && visibleRoutes.length > 1 && <View
         style={[
           styles.navigation,
           { backgroundColor: theme.backgroundElement, borderTopColor: theme.border },
@@ -223,10 +223,10 @@ export const Router = () => {
           <Button
             key={route.label}
             icon={
-                <route.Icon
-                  size={24}
-                  color={route === activeRoute ? theme.background : theme.textSecondary}
-                />
+              <route.Icon
+                size={24}
+                color={route === activeRoute ? theme.background : theme.textSecondary}
+              />
             }
             variant={route === activeRoute ? 'primary' : 'secondary'}
             onPress={() => selectRoute(route)}
