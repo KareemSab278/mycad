@@ -17,7 +17,7 @@ export type CreateSubUserRequest = {
   lastname?: string;
 };
 
-export type AttachSubUserRequest = {
+export type AppendSubUserRequest = {
   email: string;
 };
 

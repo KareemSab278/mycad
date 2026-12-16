@@ -70,6 +70,15 @@ export const ManageUsers = () => {
   const [removing, setRemoving] = useState(false);
   const pendingWrites = useRef(new Map<string, string>());
 
+  const findActiveManagedUser = (target: Pick<Profile, 'user_id' | 'email'>) =>
+    managedUsers.find((managedUser) => (
+      managedUser.status === 'active' &&
+      (
+        String(managedUser.user_id) === String(target.user_id) ||
+        managedUser.email.trim().toLowerCase() === target.email.trim().toLowerCase()
+      )
+    ));
+
   const getWriteKey = (fingerprint: string) => {
     const key = pendingWrites.current.get(fingerprint) ?? createIdempotencyKey();
     pendingWrites.current.set(fingerprint, key);
@@ -180,6 +189,10 @@ export const ManageUsers = () => {
       }
       setManagementMessage('The activation email has been sent.');
     } catch (error) {
+      const status = typeof error === 'object' && error !== null && 'status' in error
+        ? error.status
+        : undefined;
+      if (status !== 0) pendingWrites.current.delete(fingerprint);
       console.error('Unable to resend sub-user invitation:', error);
       setManagementError(getActionError(error));
     } finally {
@@ -188,32 +201,79 @@ export const ManageUsers = () => {
   };
 
   const addUserAsSubUser = async () => {
-    if (!user || user.is_account_admin || user.is_sub_account || adding) return;
+    if (
+      !user ||
+      user.is_account_admin ||
+      findActiveManagedUser(user) ||
+      loadingManagedUsers ||
+      managedUsersError ||
+      adding
+    ) return;
     setManagementError('');
     setManagementMessage('');
     const body = { email: user.email };
-    const fingerprint = JSON.stringify({ action: 'attach', body });
-    const key = getWriteKey(fingerprint);
+    const appendFingerprint = JSON.stringify({ action: 'append', body });
+    const appendKey = getWriteKey(appendFingerprint);
+    let invitationFingerprint: string | null = null;
     setAdding(true);
 
     try {
-      const result = await SubUsers.Attach(body, key);
-      if (String(result.user_id) !== String(user.user_id)) {
-        throw new Error('The API attached a different user than the one searched.');
-      }
-      pendingWrites.current.delete(fingerprint);
-      const inheritedPermissions: UpdateSubUserPermissionsRequest = {};
-      for (const permission of customerPermissions) {
-        inheritedPermissions[permission] = profile?.[permission] === true;
-      }
-      setUser((current) => current && String(current.user_id) === String(result.user_id)
-        ? { ...current, is_account_admin: false, is_sub_account: true, ...inheritedPermissions }
+      const result = await SubUsers.Append(body, appendKey);
+      pendingWrites.current.delete(appendFingerprint);
+      const inheritedPermissions: Record<CustomerPermission, boolean> = {
+        can_view_invoices: profile?.can_view_invoices === true,
+        can_edit_access_rules: profile?.can_edit_access_rules === true,
+        can_view_machines: profile?.can_view_machines === true,
+        can_request_service: profile?.can_request_service === true,
+        can_edit_delivery: profile?.can_edit_delivery === true,
+        can_edit_care_schedule: profile?.can_edit_care_schedule === true,
+      };
+      setUser((current) => current
+        ? {
+          ...current,
+          user_id: result.user_id,
+          is_account_admin: false,
+          is_sub_account: true,
+          ...inheritedPermissions,
+        }
         : current);
       setPermissionDraft(inheritedPermissions);
+      setManagedUsers((current) => [
+        {
+          user_id: result.user_id,
+          email: user.email,
+          firstname: user.firstname,
+          lastname: user.lastname,
+          status: 'active',
+          permissions: inheritedPermissions,
+        },
+        ...current.filter((managedUser) => (
+          String(managedUser.user_id) !== String(result.user_id) &&
+          managedUser.email.trim().toLowerCase() !== user.email.trim().toLowerCase()
+        )),
+      ]);
       refreshManagedUsers();
-      setManagementMessage('User added as a sub-user with your linked accounts and permissions.');
+      invitationFingerprint = JSON.stringify({
+        action: 'invitation',
+        user_id: result.user_id,
+      });
+      const invitationKey = getWriteKey(invitationFingerprint);
+      const invitationResult = await SubUsers.ResendInvitation(result.user_id, invitationKey);
+      pendingWrites.current.delete(invitationFingerprint);
+      if (!invitationResult.email_submitted) {
+        setManagementError('The invitation was not accepted by the mail service. You can retry.');
+        return;
+      }
+      setManagementMessage('User added as a sub-user. The activation email has been sent.');
     } catch (error) {
-      console.error('Unable to add user as a sub-user:', error);
+      const status = typeof error === 'object' && error !== null && 'status' in error
+        ? error.status
+        : undefined;
+      if (status !== 0) {
+        pendingWrites.current.delete(appendFingerprint);
+        if (invitationFingerprint) pendingWrites.current.delete(invitationFingerprint);
+      }
+      console.error('Unable to reattach sub-user and send invitation:', error);
       setManagementError(getActionError(error));
     } finally {
       setAdding(false);
@@ -232,11 +292,20 @@ export const ManageUsers = () => {
     setPermissionDraft({});
     try {
       const foundUser = await User.Search(query);
+      const linkedUser = findActiveManagedUser(foundUser);
+      const managedProfile = linkedUser
+        ? {
+          ...foundUser,
+          user_id: linkedUser.user_id,
+          is_sub_account: true,
+          ...linkedUser.permissions,
+        }
+        : foundUser;
       const draft: UpdateSubUserPermissionsRequest = {};
       for (const permission of customerPermissions) {
-        draft[permission] = foundUser[permission];
+        draft[permission] = managedProfile[permission];
       }
-      setUser(foundUser);
+      setUser(managedProfile);
       setPermissionDraft(draft);
     } catch (error) {
       console.error('Unable to search for a user:', error);
@@ -493,7 +562,7 @@ export const ManageUsers = () => {
                 title="Cannot add this user"
                 message="Account administrators cannot be added as sub-users."
               />
-            ) : user.is_sub_account ? (
+            ) : findActiveManagedUser(user) ? (
               <>
                 <C.Typography text="Permissions" variant="title" />
                 {customerPermissions.map((permission) => {
@@ -521,7 +590,10 @@ export const ManageUsers = () => {
                 <C.Buttons.Secondary
                   label={resending ? 'Resending...' : 'Resend activation email'}
                   isDisabled={resending}
-                  onPress={() => { void resendInvitation(user); }}
+                  onPress={() => {
+                    const linkedUser = findActiveManagedUser(user);
+                    if (linkedUser) void resendInvitation(linkedUser);
+                  }}
                 />
                 <C.Buttons.Danger
                   label={removing ? 'Removing access...' : 'Remove sub-user access'}
@@ -532,7 +604,7 @@ export const ManageUsers = () => {
             ) : (
               <C.Buttons.Primary
                 label={adding ? 'Adding user...' : 'Add as sub-user'}
-                isDisabled={adding}
+                isDisabled={adding || loadingManagedUsers || Boolean(managedUsersError)}
                 onPress={() => { void addUserAsSubUser(); }}
               />
             )}

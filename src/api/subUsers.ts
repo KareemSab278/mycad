@@ -1,6 +1,6 @@
 import { createIdempotencyKey } from '../helpers/idempotency';
 import type {
-  AttachSubUserRequest,
+  AppendSubUserRequest,
   CreateSubUserRequest,
   CreateSubUserResult,
   InvitationResult,
@@ -18,11 +18,13 @@ const Create = (
 ) =>
   Api.Post<CreateSubUserResult>('/sub-users', body, { key });
 
-const Attach = (
-  body: AttachSubUserRequest,
+const Append = (
+  body: AppendSubUserRequest,
   key = createIdempotencyKey(),
-) =>
-  Api.Post<SubUserResult>('/sub-users/attach', body, { key });
+) => {
+  console.log('Appending sub-user with body:', body);
+  return Api.Post<SubUserResult>('/sub-users/append', body, { key });
+};
 
 const GetAll = (signal?: AbortSignal) =>
   Api.Get<ManagedSubUsersResult>('/sub-users', { signal });
@@ -72,7 +74,7 @@ const Remove = (
 export const SubUsers = {
   GetAll,
   Create,
-  Attach,
+  Append,
   UpdatePermissions,
   ResendInvitation,
   Remove,
