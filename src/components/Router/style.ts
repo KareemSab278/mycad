@@ -12,6 +12,7 @@ export const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 8,
     paddingTop: 8,
+    marginBottom: -10,
   },
   navigationHeader: {
     alignItems: 'flex-start',
@@ -28,6 +29,7 @@ export const styles = StyleSheet.create({
     flexBasis: 0,
     flexGrow: 1,
     flexShrink: 1,
+    maxHeight: 56,
     minWidth: 0,
     paddingHorizontal: 4,
   },

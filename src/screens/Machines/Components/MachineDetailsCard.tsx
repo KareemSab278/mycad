@@ -1,30 +1,22 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import * as C from '../../../components';
 import { styles } from '../styles';
-import { ServiceHistoryModal } from './ServiceHistoryModal';
-import { getMachineKey, type AccountMachine, type RequestType } from './types';
+import type { AccountMachine } from './types';
 
 type Props = {
   entry: AccountMachine;
-  onRequest: (type: RequestType, machineKey: string) => void;
   hasActiveServiceCall: boolean;
-  canRequestService: boolean;
 };
 export const MachineDetailsCard = ({
   entry,
-  onRequest,
   hasActiveServiceCall,
-  canRequestService,
 }: Props) => {
   const imageBaseUrl = process.env.EXPO_PUBLIC_MACHINE_IMAGE_URL?.replace(/\/+$/, '');
-  const [actionsModalOpen, setActionsModalOpen] = useState(false);
   const imageSource = imageBaseUrl
     ? `${imageBaseUrl}/${encodeURIComponent(entry.machine.root_model || 0)}.png`
     : undefined;
   const [failedImageSource, setFailedImageSource] = useState<string>();
-  const [serviceHistoryVisible, setServiceHistoryVisible] = useState(false);
   const deliverySchedule = Array.isArray(entry.machine.delivery_schedule)
     ? entry.machine.delivery_schedule
     : [];
@@ -32,27 +24,25 @@ export const MachineDetailsCard = ({
     ? `${imageBaseUrl}/0.png`
     : imageSource;
 
-  const request = (type: RequestType) => {
-    onRequest(type, getMachineKey(entry));
-    setActionsModalOpen(false);
-  };
-
-  const router = useRouter();
-
-
   return (
     <>
       <C.Card>
-        <View style={styles.cardContent}>
+        <View style={styles.machineDetailsCardContent}>
           <View style={styles.machineHeading}>
-            <View style={{ ...styles.headingText, paddingLeft: 20 }}>
+            <View style={styles.headingText}>
               <C.Typography text={`Machine ${entry.machine.machine_id}`} variant="title" />
-              {hasActiveServiceCall && (
-                <C.Typography text="Service call active" variant="squint" style={{ color: 'red' }} />
-              )}
               <C.Typography text={`Model: ${entry.machine.model_code}`} variant="caption" />
-              <C.Typography text={`${entry.account.company_name.trim()}`} variant="caption" />
               <C.Typography text={`${entry.machine.location.trim()}`} variant="caption" />
+              <C.Typography text={`${entry.account.company_name.trim()}`} variant="caption" />
+              {hasActiveServiceCall ? (
+                <View style={styles.serviceStatusBadge}>
+                  <C.Typography
+                    text="Service in progress"
+                    variant="caption"
+                    style={{ color: '#663C00' }}
+                  />
+                </View>
+              ) : null}
             </View>
 
             <Image
@@ -95,56 +85,8 @@ export const MachineDetailsCard = ({
               ))}
             </View>
           ) : null}
-
-          {canRequestService ? (
-            <C.Buttons.Secondary
-              label="Support"
-              onPress={() => setActionsModalOpen(true)}
-            />
-          ) : null}
-          <C.Buttons.Secondary
-            label={`Service history`}
-            onPress={() => setServiceHistoryVisible(true)}
-          />
-          <C.Buttons.Primary
-            label="Show insights"
-            onPress={() => router.push({
-              pathname: '/MachineInsights',
-              params: { machine_id: entry.machine.machine_id },
-            })}
-          />
         </View>
       </C.Card>
-
-      <ServiceHistoryModal
-        visible={serviceHistoryVisible}
-        onClose={() => setServiceHistoryVisible(false)}
-        scope={{
-          type: 'machine',
-          accountId: entry.account.account_id,
-          machineId: entry.machine.machine_id,
-        }}
-      />
-
-      {canRequestService ? (
-      <C.Modal visible={actionsModalOpen} onClose={() => setActionsModalOpen(false)}>
-        <View style={styles.modalContent}>
-          <C.Typography text="What do you need help with?" variant="title" />
-          <C.Buttons.Primary
-            label="Request maintenance"
-            onPress={() => request('Maintenance')}
-          />
-          <C.Buttons.Secondary
-            label="Customer support"
-            onPress={() => request('Support')}
-          />
-          <C.Buttons.Secondary
-            label="Request refund"
-            onPress={() => request('Refund')}
-          />
-        </View>
-      </C.Modal>
-      ) : null}
     </>
   );
 };

@@ -6,28 +6,27 @@ import { Auth } from '../../api';
 import { useAccountSelection } from '../../hooks/account-selection-context';
 import { useAuth } from '../../hooks/auth-context';
 import { useUserProfile } from '../../hooks/user-profile-context';
-import { SalesChart } from '../Machines/Components/SalesChart';
+import { ServiceHistoryModal } from '../Machines/Components/ServiceHistoryModal';
 import * as C from './../../components';
 import { HomeQuickLinks, type HomeQuickLinkRoute } from './HomeQuickLinks';
+import { InvoiceHistoryModal } from './InvoiceHistoryModal';
 
 type HomeProps = {
-  // leave just incase theres alerts for the machine info or anything for now
-  onOpenMachine?: (accountId: string, machineId: string) => void;
   onNavigate: (destination: HomeQuickLinkRoute) => void;
 };
 
 export const Home = ({ onNavigate }: HomeProps) => {
   const insets = useSafeAreaInsets();
   const [accountModalVisible, setAccountModalVisible] = useState(false);
+  const [invoicesVisible, setInvoicesVisible] = useState(false);
+  const [serviceCallsVisible, setServiceCallsVisible] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const alertsOffset = useRef(0);
   const { setStatus } = useAuth();
   const { profile, loading, error: profileError } = useUserProfile();
   const {
     accounts,
-    selectedAccount,
     selectedAccountId,
     setSelectedAccountId,
     loadingAccounts,
@@ -75,17 +74,17 @@ export const Home = ({ onNavigate }: HomeProps) => {
           selectedAccountId={selectedAccountId}
           changeAccount={setSelectedAccountId}
         />
+        <C.StatusAlerts excludeServiceActivity />
 
         <HomeQuickLinks
           onNavigate={onNavigate}
-          onOpenAccountModal={() => setAccountModalVisible(true)}
+          onOpenServiceCalls={() => setServiceCallsVisible(true)}
+          onShowInvoices={() => setInvoicesVisible(true)}
           profile={profile}
         />
         {profileError ? (
           <C.Alert tone="error" title="Profile unavailable" message={profileError} />
         ) : null}
-        {selectedAccount && <SalesChart scope={{ type: 'account', accountId: selectedAccount.account_id }} />}
-        <C.StatusAlerts />
       </C.Container>
 
       <View pointerEvents="box-none" style={styles.userButton}>
@@ -101,6 +100,19 @@ export const Home = ({ onNavigate }: HomeProps) => {
           onSignOut={async () => { await handleSignOut(); }}
         />
       </View>
+      {profile?.can_view_invoices === true ? (
+        <InvoiceHistoryModal
+          visible={invoicesVisible}
+          onClose={() => setInvoicesVisible(false)}
+        />
+      ) : null}
+      {profile?.can_view_machines === true ? (
+        <ServiceHistoryModal
+          visible={serviceCallsVisible}
+          onClose={() => setServiceCallsVisible(false)}
+          scope={{ type: 'account', accountId: selectedAccountId }}
+        />
+      ) : null}
     </View>
   );
 };

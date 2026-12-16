@@ -10,11 +10,12 @@ import {
   ScrollView,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Account } from '../../api';
 import { isApiError } from '../../api/apiMethods';
 import * as C from '../../components';
 import { createIdempotencyKey } from '../../helpers/idempotency';
+import { useAccountSelection } from '../../hooks/account-selection-context';
 import { useTheme } from '../../hooks/use-theme';
 import { useUserProfile } from '../../hooks/user-profile-context';
 import type {
@@ -48,6 +49,38 @@ const getInitialProducts = (order: DeliveryScheduleOrder): SelectedProduct[] => 
   }));
 };
 
+const getTargetOrder = (
+  schedule: DeliveryScheduleOrder[],
+  orderNo?: number,
+) => orderNo
+  ? schedule.find(({ header }) => header.order_no === orderNo)
+  : [...schedule]
+    .filter(({ header }) => {
+      const scheduledDate = header.scheduled_yymmdd;
+      if (scheduledDate === null || header.delivered_yymmdd !== null) return false;
+
+      const date = String(scheduledDate).padStart(6, '0');
+      const year = 2000 + Number(date.slice(0, 2));
+      const month = Number(date.slice(2, 4));
+      const day = Number(date.slice(4, 6));
+      const timestamp = Date.UTC(year, month - 1, day);
+      if (
+        new Date(timestamp).getUTCFullYear() !== year ||
+        new Date(timestamp).getUTCMonth() !== month - 1 ||
+        new Date(timestamp).getUTCDate() !== day
+      ) {
+        return false;
+      }
+
+      const today = new Date();
+      const todayTimestamp = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+      return timestamp >= todayTimestamp;
+    })
+    .sort((first, second) =>
+      (first.header.scheduled_yymmdd ?? Number.MAX_SAFE_INTEGER)
+      - (second.header.scheduled_yymmdd ?? Number.MAX_SAFE_INTEGER),
+    )[0];
+
 const getUpdateError = (error: unknown) => {
   if (!isApiError(error)) {
     return error instanceof Error ? error.message : 'Unable to update this delivery schedule.';
@@ -70,15 +103,21 @@ const getUpdateError = (error: unknown) => {
 
 export const DeliveryScheduleEditor = () => {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { selectedAccountId } = useAccountSelection();
   const { profile, loading: loadingProfile } = useUserProfile();
   const HAS_PRIVS = profile?.can_edit_delivery === true;
   const {
     account_id: accountParam,
     order_no: orderParam,
   } = useLocalSearchParams<{ account_id?: string | string[]; order_no?: string | string[] }>();
-  const accountId = routeParam(accountParam) ?? '';
-  const orderNo = Number(routeParam(orderParam));
-  const invalidRoute = !accountId || !Number.isSafeInteger(orderNo) || orderNo < 1;
+  const accountId = routeParam(accountParam) ?? selectedAccountId;
+  const orderNoParam = routeParam(orderParam);
+  const orderNo = orderNoParam ? Number(orderNoParam) : undefined;
+  const invalidRoute = !accountId || (
+    orderNoParam !== undefined &&
+    (!Number.isSafeInteger(orderNo) || (orderNo ?? 0) < 1)
+  );
   const [result, setResult] = useState<{
     accountId: string;
     schedule: DeliveryScheduleOrder[];
@@ -112,9 +151,7 @@ export const DeliveryScheduleEditor = () => {
           previouslyOrderedProducts: response.previously_ordered_products,
           allProducts: response.all_products,
         });
-        const order = response.delivery_schedule.find(
-          ({ header }) => header.order_no === orderNo,
-        );
+        const order = getTargetOrder(response.delivery_schedule, orderNo);
         setSelectedProducts(order ? getInitialProducts(order) : []);
       })
       .catch((error: unknown) => {
@@ -133,7 +170,9 @@ export const DeliveryScheduleEditor = () => {
   }, [HAS_PRIVS, accountId, invalidRoute, orderNo, reloadCount]);
 
   const currentResult = result?.accountId === accountId ? result : null;
-  const order = currentResult?.schedule.find(({ header }) => header.order_no === orderNo);
+  const order = currentResult
+    ? getTargetOrder(currentResult.schedule, orderNo)
+    : undefined;
   const editable = isDeliveryEditable(order?.header.scheduled_yymmdd ?? null);
   const selectedProductsAreValid = Boolean(
     order &&
@@ -233,15 +272,26 @@ export const DeliveryScheduleEditor = () => {
 
   return (
     <SafeAreaView
-      edges={Platform.OS === 'ios' ? ['bottom'] : ['top', 'bottom']}
+      edges={['bottom']}
       style={[styles.deliveryPage, { backgroundColor: theme.background }]}
     >
       <KeyboardAvoidingView
         style={styles.deliveryPageKeyboard}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.deliveryPageContent}>
-          <C.Typography text="Edit delivery schedule" variant="heading" />
+        <View
+          style={[
+            styles.deliveryPageContent,
+            {
+              paddingBottom: 30,
+              paddingTop: insets.top + (Platform.OS === 'android' ? 12 : 60),
+            },
+          ]}
+        >
+          <C.Typography
+            text={orderNo === undefined ? 'Edit next delivery' : 'Edit delivery schedule'}
+            variant="heading"
+          />
 
           {invalidRoute ? (
             <C.Typography text="This delivery schedule link is invalid." variant="caption" />
@@ -260,7 +310,9 @@ export const DeliveryScheduleEditor = () => {
             </View>
           ) : !order ? (
             <C.Typography
-              text="This order is not available for the selected account."
+              text={orderNo === undefined
+                ? 'No upcoming editable delivery is available for this account.'
+                : 'This order is not available for the selected account.'}
               variant="caption"
             />
           ) : !editable ? (

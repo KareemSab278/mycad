@@ -5,6 +5,7 @@ import { Invoice as InvoiceApi } from '../../api';
 import * as C from '../../components';
 import { useAccountSelection } from '../../hooks/account-selection-context';
 import { useTheme } from '../../hooks/use-theme';
+import { useUserProfile } from '../../hooks/user-profile-context';
 import type { InvoiceRecord } from '../../types';
 
 type InvoiceHistoryModalProps = {
@@ -14,6 +15,7 @@ type InvoiceHistoryModalProps = {
 
 export const InvoiceHistoryModal = ({ visible, onClose }: InvoiceHistoryModalProps) => {
   const theme = useTheme();
+  const profile = useUserProfile()?.profile;
   const { selectedAccountId } = useAccountSelection();
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -36,6 +38,9 @@ export const InvoiceHistoryModal = ({ visible, onClose }: InvoiceHistoryModalPro
     if (!selectedAccountId) {
       setInvoices([]);
       setError('Select an account to view invoices.');
+      if (!profile?.can_view_invoices) {
+        setError('You do not have permission to view invoices.');
+      }
       setLoading(false);
       return;
     }

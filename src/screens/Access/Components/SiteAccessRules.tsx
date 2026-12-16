@@ -1,5 +1,7 @@
+import { Pencil, Trash2 } from 'lucide-react-native';
 import { View } from 'react-native';
 import * as C from '../../../components';
+import { useTheme } from '../../../hooks/use-theme';
 import type { SiteAccessRulesProps } from '../../../types';
 import { Helper as H } from '../helpers';
 import { styles } from '../styles';
@@ -8,13 +10,14 @@ export const SiteAccessRules = ({
     rules,
     loading,
     error,
-    loadingRuleId,
-    saving,
     deleting,
     onRetry,
     onEdit,
     onDelete,
-}: SiteAccessRulesProps) => (
+}: SiteAccessRulesProps) => {
+    const theme = useTheme();
+
+    return (
     <>
         {loading ? <C.Loader /> : null}
         {error ? (
@@ -30,8 +33,8 @@ export const SiteAccessRules = ({
             const type = H.ruleTypeFromValue(rule.rule_type);
             return (
                 <View style={styles.section} key={String(rule.restriction_id)}>
-                    <View key={String(rule.restriction_id)}>
-
+                    <View style={styles.ruleRow}>
+                        <View style={styles.ruleDetails}>
                         <C.Typography
                             text={`${type ?? 'Site access'} · ${rule.approved ? 'Approved' : 'Awaiting approval'}`}
                             style={styles.sectionTitle}
@@ -40,15 +43,20 @@ export const SiteAccessRules = ({
                             text={type ? H.displayRuleSummary(rule, type) : 'This rule type is not supported by this app.'}
                             variant="caption"
                         />
-                        <View style={styles.buttons}>
-                            <C.Buttons.Secondary
-                                label={loadingRuleId === String(rule.restriction_id) ? 'Loading...' : 'Edit'}
-                                isDisabled={Boolean(loadingRuleId) || saving || deleting}
+                        </View>
+                        <View style={styles.ruleActions}>
+                            <C.Buttons.Ghost
+                                accessibilityLabel={`Edit ${type ?? 'site access'} rule`}
+                                icon={<Pencil color={theme.button} size={18} />}
+                                style={styles.ruleActionButton}
+                                isDisabled={deleting}
                                 onPress={() => onEdit(rule)}
                             />
-                            <C.Buttons.Danger
-                                label="Delete"
-                                isDisabled={Boolean(loadingRuleId) || saving || deleting}
+                            <C.Buttons.Ghost
+                                accessibilityLabel={`Delete ${type ?? 'site access'} rule`}
+                                icon={<Trash2 color={theme.buttonDanger} size={18} />}
+                                style={styles.ruleActionButton}
+                                isDisabled={deleting}
                                 onPress={() => onDelete(rule)}
                             />
                         </View>
@@ -57,4 +65,5 @@ export const SiteAccessRules = ({
             );
         })}
     </>
-);
+    );
+};

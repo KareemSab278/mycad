@@ -53,7 +53,10 @@ export const SalesChart = ({ scope }: Props) => {
   const [reloadCount, setReloadCount] = useState(0);
   const requestKey = `${key}:${reloadCount}`;
   const currentResult = result?.key === requestKey ? result : null;
-  const title = scopeType === 'account' ? 'Account daily sales' : 'Machine daily sales';
+  const title = scopeType === 'account' ? 'Account sales' : 'Machine sales';
+  const description = scopeType === 'account'
+    ? 'Daily transaction sales value (£) · last three months'
+    : 'Daily meter sales value · last three months';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,7 +93,7 @@ export const SalesChart = ({ scope }: Props) => {
 
   if (!currentResult) {
     return (
-      <C.Box title={title}>
+      <C.Box title={title} description={description}>
         <C.Loader />
       </C.Box>
     );
@@ -98,7 +101,7 @@ export const SalesChart = ({ scope }: Props) => {
 
   if (currentResult.error) {
     return (
-      <C.Box title={title}>
+      <C.Box title={title} description={description}>
         <C.Alert tone="error" title="Sales unavailable" message={currentResult.error} />
         <C.Buttons.Secondary
           label="Retry"
@@ -110,7 +113,7 @@ export const SalesChart = ({ scope }: Props) => {
 
   if (currentResult.data.length === 0) {
     return (
-      <C.Box title={title}>
+      <C.Box title={title} description={description}>
         <C.Typography
           text="No sales data is available for the last three months."
           variant="caption"
@@ -122,11 +125,11 @@ export const SalesChart = ({ scope }: Props) => {
   return (
     <C.Charts.Line
       data={currentResult.data}
-      description="Three months to date"
+      description={description}
       height={260}
       series={[{
         key: 'sales',
-        name: scopeType === 'account' ? 'Transaction sales' : 'Meter sales',
+        name: scopeType === 'account' ? 'Transaction sales (£)' : 'Meter sales value',
         color: '#2563EB',
       }]}
       title={title}

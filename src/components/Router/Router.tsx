@@ -1,4 +1,5 @@
-import { House, Menu as MenuIcon, MessageCircleText, PcCase, ShieldUser } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { House, Menu as MenuIcon, MessageCircleText, PcCase, ShieldUser, UserRound } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
@@ -13,9 +14,11 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as C from '../../components';
+import { useAccountSelection } from '../../hooks/account-selection-context';
 import { useTheme } from '../../hooks/use-theme';
 import { useUserProfile } from '../../hooks/user-profile-context';
 import { Access } from '../../screens/Access';
+import { Account } from '../../screens/Account';
 // import { ComponentsDemo } from '../../screens/ComponentsDemo';
 import { Home } from '../../screens/Home';
 import type { HomeQuickLinkRoute } from '../../screens/Home/HomeQuickLinks';
@@ -28,23 +31,18 @@ const ANIMATION_DURATION = 100;
 
 const routes = [
   { label: 'Home', Screen: Home, Icon: House },
+  { label: 'Account', Screen: Account, Icon: UserRound },
   { label: 'Machines', Screen: Machines, Icon: PcCase },
-  { label: 'Access', Screen: Access, Icon: ShieldUser },
+  { label: 'Access', tabLabel: 'Site', Screen: Access, Icon: ShieldUser },
   { label: 'Support', Screen: Support, Icon: MessageCircleText },
   // { label: 'Components Demo', Screen: ComponentsDemo, Icon: CircleQuestionMark },
 ];
 
 type Route = (typeof routes)[number];
-type MachineSelection = {
-  accountId: string;
-  machineId: string;
-};
-
 type ScreenProps = {
   onOpenSupport?: () => void;
   onOpenMachine?: (accountId: string, machineId: string) => void;
   onNavigate?: (destination: HomeQuickLinkRoute) => void;
-  machineSelection?: MachineSelection | null;
 };
 
 const LandscapeNavigation = ({
@@ -94,19 +92,21 @@ const LandscapeNavigation = ({
 };
 
 export const Router = () => {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const keyboardVisible = useKeyboardState((state) => state.isVisible);
   const { profile } = useUserProfile();
+  const { selectedAccountId } = useAccountSelection();
   const landscapeWeb = Platform.OS === 'web' && width > height;
   const visibleRoutes = routes.filter((route) => {
     if (route.label === 'Home') return true;
+    if (route.label === 'Account') return true;
     if (route.label === 'Machines') return profile?.can_view_machines === true;
     if (route.label === 'Access') return profile?.can_edit_access_rules === true;
     return Boolean(
       profile?.can_view_machines ||
-      profile?.can_view_invoices ||
       profile?.can_request_service ||
       profile?.can_edit_delivery ||
       profile?.can_edit_care_schedule
@@ -116,9 +116,8 @@ export const Router = () => {
   const [transitionDirection, setTransitionDirection] = useState<1 | -1>(1);
   const [hasNavigated, setHasNavigated] = useState(false);
   const [pendingRoute, setPendingRoute] = useState<Route | null>(null);
-  const [machineSelection, setMachineSelection] = useState<MachineSelection | null>(null);
   const ActiveScreen = activeRoute.Screen as ComponentType<ScreenProps>;
-  const selectRoute = (route: Route, selection: MachineSelection | null = null) => {
+  const selectRoute = (route: Route) => {
     if (pendingRoute) return;
 
     if (!visibleRoutes.includes(route)) return;
@@ -126,7 +125,6 @@ export const Router = () => {
     const nextIndex = visibleRoutes.indexOf(route);
     if (nextIndex === currentIndex) return;
 
-    setMachineSelection(selection);
     setTransitionDirection(nextIndex > currentIndex ? 1 : -1);
     setHasNavigated(true);
     setPendingRoute(route);
@@ -157,12 +155,24 @@ export const Router = () => {
     if (supportRoute) selectRoute(supportRoute);
   };
   const navigate = (destination: HomeQuickLinkRoute) => {
-    const targetRoute = visibleRoutes.find((route) => route.label === destination);
-    if (targetRoute) selectRoute(targetRoute);
+    if (destination === 'DeliveryScheduleEditor') {
+      router.push({
+        pathname: '/DeliveryScheduleEditor',
+        params: selectedAccountId ? { account_id: selectedAccountId } : {},
+      });
+      return;
+    }
+    router.push({
+      pathname: '/Machines',
+      params: { intent: 'report_fault' },
+    });
   };
   const openMachine = (accountId: string, machineId: string) => {
-    const machinesRoute = visibleRoutes.find((route) => route.label === 'Machines');
-    if (machinesRoute) selectRoute(machinesRoute, { accountId, machineId });
+    if (profile?.can_view_machines !== true) return;
+    router.push({
+      pathname: '/MachineDetails',
+      params: { account_id: accountId, machine_id: machineId },
+    });
   };
 
   useEffect(() => {
@@ -208,7 +218,6 @@ export const Router = () => {
             onOpenSupport={openSupport}
             onOpenMachine={openMachine}
             onNavigate={navigate}
-            machineSelection={machineSelection}
           />
         </Animated.View>
       </GestureDetector>
@@ -216,19 +225,30 @@ export const Router = () => {
         style={[
           styles.navigation,
           { backgroundColor: theme.backgroundElement, borderTopColor: theme.border },
-          { paddingBottom: Math.max(insets.bottom, 24) },
+          { paddingBottom: Math.max(insets.bottom, 16) },
         ]}
       >
         {visibleRoutes.map((route) => (
           <Button
             key={route.label}
+            accessibilityLabel={('tabLabel' in route && route.tabLabel) || route.label}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: route === activeRoute }}
             icon={
-              <route.Icon
-                size={24}
-                color={route === activeRoute ? theme.background : theme.textSecondary}
-              />
+              <View style={{ alignItems: 'center', gap: 1 }}>
+                <route.Icon
+                  size={20}
+                  color={route === activeRoute ? theme.button : theme.textSecondary}
+                />
+                <C.Typography
+                  text={('tabLabel' in route && route.tabLabel) || route.label}
+                  variant="caption"
+                  style={{ color: route === activeRoute ? theme.button : theme.textSecondary }}
+                />
+              </View>
             }
-            variant={route === activeRoute ? 'primary' : 'secondary'}
+            variant="ghost"
+            style={styles.navigationButton}
             onPress={() => selectRoute(route)}
           />
         ))}

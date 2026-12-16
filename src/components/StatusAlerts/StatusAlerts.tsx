@@ -15,11 +15,16 @@ const categories: { key: keyof InAppStatusAlerts; title: string }[] = [
   { key: 'recent_complete_maintenance', title: 'Recently completed maintenance' },
   { key: 'recent_complete_service_requests', title: 'Recently completed service requests' },
 ];
+const serviceActivityCategories: (keyof InAppStatusAlerts)[] = [
+  'active_service_requests',
+  'recent_complete_maintenance',
+  'recent_complete_service_requests',
+];
 
 const getAlertText = (alert: InAppStatusAlerts[keyof InAppStatusAlerts][number]) =>
   alert.message?.trim() || alert.summary?.trim() || alert.description?.trim() || '';
 
-export const StatusAlerts = () => {
+export const StatusAlerts = ({ excludeServiceActivity = false }: { excludeServiceActivity?: boolean }) => {
   const theme = useTheme();
   const [alerts, setAlerts] = useState<InAppStatusAlerts | null>(null);
   const [loading, setLoading] = useState(true);
@@ -27,7 +32,8 @@ export const StatusAlerts = () => {
   const controllerRef = useRef<AbortController | null>(null);
   const activeCategories = alerts
     ? categories.filter((category) =>
-      alerts[category.key].some((alert) => getAlertText(alert).length > 0),
+      (!excludeServiceActivity || !serviceActivityCategories.includes(category.key))
+      && alerts[category.key].some((alert) => getAlertText(alert).length > 0),
     )
     : [];
 
@@ -67,7 +73,7 @@ export const StatusAlerts = () => {
   return (
     <>
       {loading || error ? (
-        <C.Box title="Account status alerts" description="Below are the latest updates on your accounts">
+        <C.Box title="Alerts" description="Below are the latest updates on your accounts">
           {loading ? <C.Typography text="Loading alerts..." variant="caption" /> : null}
           {error ? <C.Typography text={error} style={{ color: '#B42318' }} /> : null}
         </C.Box>
@@ -108,7 +114,7 @@ export const StatusAlerts = () => {
       }) : null}
 
       {alerts && activeCategories.length === 0 && !loading && !error ? (
-        <C.Box title="Account status alerts">
+        <C.Box title="Alerts">
           <C.Typography text="Nothing here today!" variant="body" />
         </C.Box>
       ) : null}

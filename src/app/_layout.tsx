@@ -15,7 +15,7 @@ import { UserProfileProvider } from '../hooks/user-profile-context';
 import { SignIn } from '../screens/SignIn';
 
 const backOnlyScreenOptions = {
-  headerShown: Platform.OS === 'ios',
+  headerShown: Platform.OS !== 'android',
   title: '',
   headerBackTitle: Platform.OS === 'ios' ? '' : undefined,
   headerBackButtonDisplayMode: Platform.OS === 'ios' ? 'minimal' : 'default',
@@ -75,7 +75,9 @@ const AppNavigation = () => {
             <Stack.Protected guard={status === 'signedIn'}>
               <Stack.Screen name="index" />
               <Stack.Screen name="Access" />
-              <Stack.Screen name="Machines" />
+              <Stack.Screen name="AccessRuleEditor" options={backOnlyScreenOptions} />
+              <Stack.Screen name="Machines" options={backOnlyScreenOptions} />
+              <Stack.Screen name="MachineDetails" options={backOnlyScreenOptions} />
               <Stack.Screen name="Orders" />
               <Stack.Screen name="ComponentsDemo" />
               <Stack.Screen name="ManageUsers" options={backOnlyScreenOptions} />

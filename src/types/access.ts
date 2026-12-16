@@ -60,8 +60,6 @@ export type SiteAccessRulesProps = {
   rules: SiteAccessRule[];
   loading: boolean;
   error: string;
-  loadingRuleId: string;
-  saving: boolean;
   deleting: boolean;
   onRetry: () => void;
   onEdit: (rule: SiteAccessRule) => void;
