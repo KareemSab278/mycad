@@ -50,17 +50,24 @@ const ChartFrame = ({
   title,
   description,
   children,
+  headerAction,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
+  headerAction?: ReactNode;
 }) => {
   const theme = useTheme();
 
   return (
     <View style={[chartStyles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-      <Typography text={title} variant='title' />
-      {description ? <Typography text={description} variant='caption' /> : null}
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Typography text={title} variant='title' />
+          {description ? <Typography text={description} variant='caption' /> : null}
+        </View>
+        {headerAction}
+      </View>
       {children}
     </View>
   );
@@ -557,11 +564,12 @@ export const ChartRenderer = ({
   description,
   series = defaultSeries,
   height = 240,
+  headerAction,
 }: ChartProps & { kind: ChartKind }) => {
   const chartSeries = series.length > 0 ? series : defaultSeries;
 
   return (
-    <ChartFrame title={title} description={description}>
+    <ChartFrame headerAction={headerAction} title={title} description={description}>
       {data.length === 0 ? (
         <Typography text="No data available." variant='caption' />
       ) : kind === 'pie' ? (

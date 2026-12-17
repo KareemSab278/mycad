@@ -1,4 +1,4 @@
-import type { Scalar, ServiceHistoryFilters } from '../types';
+import type { DateRange, Scalar, ServiceHistoryFilters } from '../types';
 
 export const accountCode = (account: string) => {
   if (!/^[A-Z][0-9]{3}$/.test(account)) throw new Error('Invalid account code.');
@@ -26,4 +26,21 @@ export const serviceHistoryQuery = (filters: ServiceHistoryFilters = {}) => {
   if (filters.status) query.set('status', filters.status);
   const params = query.toString();
   return params ? `?${params}` : '';
+};
+
+export const dateRangeQuery = (range?: DateRange) => {
+  if (!range) return '';
+  const isValidDate = (date: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const parsedDate = new Date(`${date}T00:00:00.000Z`);
+    return !Number.isNaN(parsedDate.getTime()) &&
+      parsedDate.toISOString().slice(0, 10) === date;
+  };
+
+  if (!isValidDate(range.from) || !isValidDate(range.to) || range.from > range.to) {
+    throw new Error('Invalid date range.');
+  }
+
+  const query = new URLSearchParams({ from: range.from, to: range.to });
+  return `?${query.toString()}`;
 };

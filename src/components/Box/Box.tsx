@@ -10,19 +10,24 @@ export const Box = ({
   description,
   children,
   style,
+  headerAction,
 }: {
   title?: string;
   description?: string;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  headerAction?: ReactNode;
 }) => {
   const theme = useTheme();
 
   return (
     <View style={[styles.section, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, style]}>
-      <View style={styles.sectionHeading}>
-        {title ? <Typography text={title} variant='title' /> : null}
-        {description ? <Typography text={description} variant='caption' /> : null}
+      <View style={styles.sectionHeader}>
+        <View style={styles.sectionHeading}>
+          {title ? <Typography text={title} variant='title' /> : null}
+          {description ? <Typography text={description} variant='caption' /> : null}
+        </View>
+        {headerAction}
       </View>
       {children}
     </View>

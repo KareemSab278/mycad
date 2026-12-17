@@ -9,5 +9,11 @@ export const styles = StyleSheet.create({
   },
   sectionHeading: {
     gap: 4,
+    flex: 1,
+  },
+  sectionHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
   },
 });

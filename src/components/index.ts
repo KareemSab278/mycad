@@ -7,6 +7,7 @@ export * from './Card/Card';
 export * from './Charts/Charts';
 export * from './CheckBox/CheckBox';
 export * from './Container/Container';
+export * from './DateRangePicker/DateRangePicker';
 export * from './Dialog/Dialog';
 export * from './InputField/InputField';
 export * from './LinkButton/LinkButton';

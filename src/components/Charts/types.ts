@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 export type ChartDatum = {
   label: string;
   axisLabel?: string;
@@ -17,6 +19,7 @@ export type ChartProps = {
   description?: string;
   series?: ChartSeries[];
   height?: number;
+  headerAction?: ReactNode;
 };
 
 export type ChartKind = 'bar' | 'line' | 'area' | 'horizontal-bar' | 'pie';

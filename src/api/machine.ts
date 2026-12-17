@@ -1,6 +1,7 @@
 
 import type {
   AccountInfo,
+  DateRange,
   LinkedMachine,
   MachineMaintenanceResponse,
   MachinePage,
@@ -13,7 +14,7 @@ import type {
   ServiceHistoryResponse,
 } from '../types';
 import { Api } from './apiMethods';
-import { accountCode, accountPath, machineId, serviceHistoryQuery } from './paths';
+import { accountCode, accountPath, dateRangeQuery, machineId, serviceHistoryQuery } from './paths';
 
 const dev = process.env.NODE_ENV === 'development';
 
@@ -52,8 +53,13 @@ const GetAllForAccounts = async (accounts: AccountInfo[], signal?: AbortSignal):
 // Requires a machine ID and returns its maintenance history; see types/machines.ts for the shape.
 const GetMaintenance = (machine: Scalar, signal?: AbortSignal) =>
   Api.Get<MachineMaintenanceResponse>(`/machines/${machineId(machine)}/maintenance`, { signal });
-const GetPeakHours = (machine: Scalar, signal?: AbortSignal) =>
-  Api.Get<MachinePeakHours>(`/machines/${machineId(machine)}/peak-hours`, { signal });
+
+const GetPeakHours = (machine: Scalar, range?: DateRange, signal?: AbortSignal) =>
+  Api.Get<MachinePeakHours>(
+    `/machines/${machineId(machine)}/peak-hours${dateRangeQuery(range)}`,
+    { signal },
+  );
+
 const SubmitServiceRequest = (
   body: MachineServiceRequestInput | MachineRefundRequestInput,
   key: string,

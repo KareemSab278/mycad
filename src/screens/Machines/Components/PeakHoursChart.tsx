@@ -3,7 +3,7 @@ import { Machine } from '../../../api';
 import * as C from '../../../components';
 import type { ChartDatum } from '../../../components/Charts/types';
 import type { WeekdayMapDatum } from '../../../components/Charts/WeekdayMap';
-import type { MachinePeakHour, MachinePeakHourApiRow } from '../../../types';
+import type { DateRange, MachinePeakHour, MachinePeakHourApiRow } from '../../../types';
 
 const days: MachinePeakHour['day_name'][] = [
   'Monday',
@@ -61,14 +61,16 @@ export const PeakHoursChart = ({ machineId }: Props) => {
   const [result, setResult] = useState<PeakHoursResult | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
   const [selectedKey, setSelectedKey] = useState('');
-  const requestKey = `${machineId}:${reloadCount}`;
+  const [range, setRange] = useState<DateRange | null>(null);
+  const [dateRangeVisible, setDateRangeVisible] = useState(false);
+  const requestKey = `${machineId}:${range?.from ?? ''}:${range?.to ?? ''}:${reloadCount}`;
   const currentResult = result?.key === requestKey ? result : null;
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
 
-    void Machine.GetPeakHours(machineId, controller.signal)
+    void Machine.GetPeakHours(machineId, range ?? undefined, controller.signal)
       .then(({ peak_hours }) => {
         const peakHours = peak_hours
           .map(normalizePeakHour)
@@ -91,19 +93,27 @@ export const PeakHoursChart = ({ machineId }: Props) => {
       active = false;
       controller.abort();
     };
-  }, [machineId, requestKey]);
+  }, [machineId, range, requestKey]);
   const title = "Machine peak hours";
+  const dateDescription = range ? `${range.from} to ${range.to}` : 'last month';
+  const dateRangeButton = <C.DateRangeButton onPress={() => setDateRangeVisible(true)} />;
   if (!currentResult) {
     return (
-      <C.Box title={title}>
+      <C.Box title={title} headerAction={dateRangeButton}>
         <C.Loader />
+        <C.DateRangeModal
+          visible={dateRangeVisible}
+          onClose={() => setDateRangeVisible(false)}
+          range={range}
+          onApply={setRange}
+        />
       </C.Box>
     );
   }
 
   if (currentResult.error) {
     return (
-      <C.Box title={title}>
+      <C.Box title={title} headerAction={dateRangeButton}>
         <C.Alert
           tone="error"
           title="Peak hours unavailable"
@@ -113,16 +123,28 @@ export const PeakHoursChart = ({ machineId }: Props) => {
           label="Retry"
           onPress={() => setReloadCount((count) => count + 1)}
         />
+        <C.DateRangeModal
+          visible={dateRangeVisible}
+          onClose={() => setDateRangeVisible(false)}
+          range={range}
+          onApply={setRange}
+        />
       </C.Box>
     );
   }
 
   if (currentResult.peakHours.length === 0) {
     return (
-      <C.Box title={title}>
+      <C.Box title={title} headerAction={dateRangeButton}>
         <C.Typography
-          text="No peak-hour data is available for the last month."
+          text={`No peak-hour data is available for ${dateDescription}.`}
           variant="caption"
+        />
+        <C.DateRangeModal
+          visible={dateRangeVisible}
+          onClose={() => setDateRangeVisible(false)}
+          range={range}
+          onApply={setRange}
         />
       </C.Box>
     );
@@ -164,12 +186,13 @@ export const PeakHoursChart = ({ machineId }: Props) => {
     <>
       <C.Charts.Bar
         data={weekdayData}
-        description="Average units sold per weekday over the last month"
+        description={`Average units sold per weekday · ${dateDescription}`}
+        headerAction={dateRangeButton}
         height={220}
         series={[{ key: 'units', name: 'Average units', color: '#2563EB' }]}
         title="Sales by weekday"
       />
-      <C.Box title={title} description={description}>
+      <C.Box title={title} description={description} headerAction={dateRangeButton}>
         <C.Charts.WeekdayMap
           data={weekdayMapData}
           onSelect={setSelectedKey}
@@ -180,6 +203,12 @@ export const PeakHoursChart = ({ machineId }: Props) => {
           variant="caption"
         />
       </C.Box>
+      <C.DateRangeModal
+        visible={dateRangeVisible}
+        onClose={() => setDateRangeVisible(false)}
+        range={range}
+        onApply={setRange}
+      />
     </>
   );
 };

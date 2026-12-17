@@ -18,4 +18,9 @@ export type MachineSales = {
   daily_sales: MachineDailySale[];
 };
 
+export type DateRange = {
+  from: string;
+  to: string;
+};
+
 export type Sales = AccountSales | MachineSales;

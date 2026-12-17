@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Sales } from '../../../api';
 import * as C from '../../../components';
 import type { ChartDatum } from '../../../components/Charts/types';
+import type { DateRange } from '../../../types';
 
 type Props = {
   scope:
@@ -51,12 +52,20 @@ export const SalesChart = ({ scope }: Props) => {
   const key = `${scopeType}:${scopeId}`;
   const [result, setResult] = useState<SalesResult | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
-  const requestKey = `${key}:${reloadCount}`;
+  const [range, setRange] = useState<DateRange | null>(null);
+  const [dateRangeVisible, setDateRangeVisible] = useState(false);
+  const requestKey = `${key}:${range?.from ?? ''}:${range?.to ?? ''}:${reloadCount}`;
   const currentResult = result?.key === requestKey ? result : null;
   const title = scopeType === 'account' ? 'Account sales' : 'Machine sales';
   const description = scopeType === 'account'
-    ? 'Daily transaction sales value (£) · last three months'
-    : 'Daily meter sales value · last three months';
+    ? 'Daily transaction sales value (£)'
+    : 'Daily meter sales value';
+  const dateDescription = range
+    ? `${range.from} to ${range.to}`
+    : 'last three months';
+  const headerAction = (
+    <C.DateRangeButton onPress={() => setDateRangeVisible(true)} />
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -65,10 +74,10 @@ export const SalesChart = ({ scope }: Props) => {
     const loadSales = async () => {
       try {
         const points = scopeType === 'account'
-          ? (await Sales.GetAccountSales(scopeId, controller.signal)).daily_sales.map(
+          ? (await Sales.GetAccountSales(scopeId, range ?? undefined, controller.signal)).daily_sales.map(
             ({ SALE_DATE, SALES_VALUE }) => ({ saleDate: SALE_DATE, value: Number(SALES_VALUE) }),
           )
-          : (await Sales.GetMachineSales(scopeId, controller.signal)).daily_sales.map(
+          : (await Sales.GetMachineSales(scopeId, range ?? undefined, controller.signal)).daily_sales.map(
             ({ sale_date, total_sales }) => ({ saleDate: sale_date, value: Number(total_sales) }),
           );
         if (active) setResult({ key: requestKey, data: toChartData(points) });
@@ -89,23 +98,35 @@ export const SalesChart = ({ scope }: Props) => {
       active = false;
       controller.abort();
     };
-  }, [requestKey, scopeId, scopeType]);
+  }, [range, requestKey, scopeId, scopeType]);
 
   if (!currentResult) {
     return (
-      <C.Box title={title} description={description}>
+      <C.Box title={title} description={`${description} · ${dateDescription}`} headerAction={headerAction}>
         <C.Loader />
+        <C.DateRangeModal
+          visible={dateRangeVisible}
+          onClose={() => setDateRangeVisible(false)}
+          range={range}
+          onApply={setRange}
+        />
       </C.Box>
     );
   }
 
   if (currentResult.error) {
     return (
-      <C.Box title={title} description={description}>
+      <C.Box title={title} description={`${description} · ${dateDescription}`} headerAction={headerAction}>
         <C.Alert tone="error" title="Sales unavailable" message={currentResult.error} />
         <C.Buttons.Secondary
           label="Retry"
           onPress={() => setReloadCount((count) => count + 1)}
+        />
+        <C.DateRangeModal
+          visible={dateRangeVisible}
+          onClose={() => setDateRangeVisible(false)}
+          range={range}
+          onApply={setRange}
         />
       </C.Box>
     );
@@ -113,26 +134,41 @@ export const SalesChart = ({ scope }: Props) => {
 
   if (currentResult.data.length === 0) {
     return (
-      <C.Box title={title} description={description}>
+      <C.Box title={title} description={`${description} · ${dateDescription}`} headerAction={headerAction}>
         <C.Typography
-          text="No sales data is available for the last three months."
+          text={`No sales data is available for ${dateDescription}.`}
           variant="caption"
+        />
+        <C.DateRangeModal
+          visible={dateRangeVisible}
+          onClose={() => setDateRangeVisible(false)}
+          range={range}
+          onApply={setRange}
         />
       </C.Box>
     );
   }
 
   return (
-    <C.Charts.Line
-      data={currentResult.data}
-      description={description}
-      height={260}
-      series={[{
-        key: 'sales',
-        name: scopeType === 'account' ? 'Transaction sales (£)' : 'Meter sales value',
-        color: '#2563EB',
-      }]}
-      title={title}
-    />
+    <>
+      <C.Charts.Line
+        data={currentResult.data}
+        description={`${description} · ${dateDescription}`}
+        headerAction={headerAction}
+        height={260}
+        series={[{
+          key: 'sales',
+          name: scopeType === 'account' ? 'Transaction sales (£)' : 'Meter sales value',
+          color: '#2563EB',
+        }]}
+        title={title}
+      />
+      <C.DateRangeModal
+        visible={dateRangeVisible}
+        onClose={() => setDateRangeVisible(false)}
+        range={range}
+        onApply={setRange}
+      />
+    </>
   );
 };

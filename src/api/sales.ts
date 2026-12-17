@@ -1,12 +1,12 @@
-import type { AccountSales, MachineSales, Scalar } from '../types';
+import type { AccountSales, DateRange, MachineSales, Scalar } from '../types';
 import { Api } from './apiMethods';
-import { accountPath, machineId } from './paths';
+import { accountPath, dateRangeQuery, machineId } from './paths';
 
-const GetAccountSales = (account: string, signal?: AbortSignal) =>
-  Api.Get<AccountSales>(`${accountPath(account)}/sales`, { signal });
+const GetAccountSales = (account: string, range?: DateRange, signal?: AbortSignal) =>
+  Api.Get<AccountSales>(`${accountPath(account)}/sales${dateRangeQuery(range)}`, { signal });
 
-const GetMachineSales = (machine: Scalar, signal?: AbortSignal) =>
-  Api.Get<MachineSales>(`/machines/${machineId(machine)}/sales`, { signal });
+const GetMachineSales = (machine: Scalar, range?: DateRange, signal?: AbortSignal) =>
+  Api.Get<MachineSales>(`/machines/${machineId(machine)}/sales${dateRangeQuery(range)}`, { signal });
 
 export const Sales = {
   GetAccountSales,
