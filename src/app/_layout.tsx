@@ -89,6 +89,7 @@ const AppNavigation = () => {
                 options={backOnlyScreenOptions}
               />
               <Stack.Screen name="PDF" options={backOnlyScreenOptions} />
+              <Stack.Screen name="Video" options={backOnlyScreenOptions} />
             </Stack.Protected>
             <Stack.Protected guard={status === 'signedOut'}>
               <Stack.Screen name="signIn" />
