@@ -9,6 +9,8 @@
     i could do a mock version in rust and call it with php to send notifications. could work as a prototype to test the system's efficiency.
 
     if i can make the rust program 
+
+    did allat - im the goat. -k
 */
 
 import { NotificationToken } from '@/api/notificationTokens';
