@@ -90,9 +90,9 @@ export default Video;
 use like:
 
 <C.Buttons.Secondary
-          label="Test Video"
-          onPress={() =>
-            router.push({ pathname: '/Video', params: { url: 'https://lorem.video/720p' } })
-          }
-        />
+  label="Test Video"
+  onPress={() =>
+    router.push({ pathname: '/Video', params: { url: 'https://lorem.video/720p' } })
+  }
+/>
  */

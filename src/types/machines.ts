@@ -26,6 +26,7 @@ export type Machine = {
   root_model: string | null;
   location: string;
   active_service_call: boolean;
+  is_rented: boolean;
   delivery_schedule: DeliverySchedule[];
 };
 

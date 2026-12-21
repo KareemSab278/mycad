@@ -108,11 +108,11 @@ export default PDF;
 /*
 use like: 
 
-  <C.Buttons.Secondary
-    label="Test PDF"
-    onPress={() => router.push({ pathname: '/PDF', params: {
-        url: 'https://google.github.io/comprehensive-rust/comprehensive-rust.pdf'
-      }
-    })}
-  />
+<C.Buttons.Secondary
+  label="Test PDF"
+  onPress={() => router.push({ pathname: '/PDF', params: {
+      url: 'https://google.github.io/comprehensive-rust/comprehensive-rust.pdf'
+    }
+  })}
+/>
 */

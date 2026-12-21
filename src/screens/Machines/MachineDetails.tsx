@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Activity, BarChart3, History, Wrench } from 'lucide-react-native';
+import { Activity, BarChart3, BookOpen, History, Wrench } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -85,6 +85,7 @@ export const MachineDetails = () => {
   } = useAccountSelection();
   const [machines, setMachines] = useState<AccountMachine[]>([]);
   const [activeMachineId, setActiveMachineId] = useState('');
+  const [guidesModalOpen, setGuidesModalOpen] = useState(false);
   const [selectedAction, setSelectedAction] = useState<'sales' | 'history' | 'demand' | null>(null);
   const [requestMachineId, setRequestMachineId] = useState('');
   const [requestType, setRequestType] = useState<RequestType>('Maintenance');
@@ -379,6 +380,13 @@ export const MachineDetails = () => {
                     onPress={handleReportFault}
                   />
                 ) : null}
+                {activeMachine.machine.is_rented ? (
+                  <MachineAction
+                    label="Show guides"
+                    icon={<BookOpen color="#2563EB" size={25} />}
+                    onPress={() => setGuidesModalOpen(true)}
+                  />
+                ) : null}
                 <MachineAction
                   label="Sales"
                   icon={<BarChart3 color="#2563EB" size={25} />}
@@ -440,6 +448,15 @@ export const MachineDetails = () => {
         submissionError={submissionError}
         onSubmit={submitRequest}
       />
+      <C.Modal
+        visible={guidesModalOpen && Boolean(activeMachine?.machine.is_rented)}
+        onClose={() => setGuidesModalOpen(false)}
+      >
+        <View style={styles.modalContent}>
+          <C.Typography text="Guides" variant="title" />
+          {/* <C.Typography text = "Doesn't look like there are any guides available." /> */}
+        </View>
+      </C.Modal>
     </>
   );
 };
