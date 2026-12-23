@@ -79,12 +79,12 @@ export const UserModal = ({
           </View>
         ) : (
           <View style={styles.content}>
-            <View style={[styles.avatarLarge, { backgroundColor: theme.button }]}>
+            {/* <View style={[styles.avatarLarge, { backgroundColor: theme.button }]}>
               <Typography
                 text={initial}
                 style={{ color: theme.buttonText, fontSize: 28, fontWeight: '700' }}
               />
-            </View>
+            </View> */}
             <Typography text={email} variant="body" />
             {userRole === 'both' ? (
               <Buttons.Secondary

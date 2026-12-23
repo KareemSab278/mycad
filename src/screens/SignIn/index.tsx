@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import * as A from '../../api';
 import { getAndSavePushTokenAndDeviceId } from '../../helpers/pushToken';
 import { useNav } from '../../hooks/use-nav';
-import type { LoginCredentials } from '../../types';
+import type { AppMode, LoginCredentials } from '../../types';
 import * as C from './../../components';
 import { useAuth } from './../../hooks/auth-context';
 import { goToPage } from './helpers';
@@ -11,11 +11,23 @@ import { styles } from './styles';
 
 type SignInProps = {
   reauthentication?: boolean;
+  initialMode?: AppMode;
   onSignedIn?: (email: string) => void;
 };
 
-export const SignIn = ({ reauthentication = false, onSignedIn }: SignInProps) => {
+const LOGIN_MODE_OPTIONS = [
+  { label: 'Automatic (recommended)', value: 'automatic' },
+  { label: 'Customer', value: 'customer' },
+  { label: 'Engineer', value: 'engineer' },
+] as const;
+
+export const SignIn = ({
+  reauthentication = false,
+  initialMode,
+  onSignedIn,
+}: SignInProps) => {
   const [credentials, setCredentials] = useState<LoginCredentials>({ email: '', password: '' });
+  const [loginMode, setLoginMode] = useState<AppMode | 'automatic'>('automatic');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [alertBatch, setAlertBatch] = useState(0);
@@ -25,15 +37,22 @@ export const SignIn = ({ reauthentication = false, onSignedIn }: SignInProps) =>
 
   const handleSignIn = async () => {
     setLoading(true);
+    setError('');
     try {
-      const user = await A.Auth.LogIn(credentials.email, credentials.password);
-      try {
-        await getAndSavePushTokenAndDeviceId();
-      } catch (notificationError) {
-        setError('Push notification registration failed.');
-        console.warn('Push notification registration failed');
+      const requestedMode = reauthentication ? initialMode : loginMode;
+      const user = await A.Auth.LogIn(
+        credentials.email,
+        credentials.password,
+        requestedMode === 'customer' || requestedMode === 'engineer' ? requestedMode : undefined,
+      );
+      if (user.mode === 'customer') {
+        try {
+          await getAndSavePushTokenAndDeviceId();
+        } catch {
+          setError('Push notification registration failed.');
+          console.warn('Push notification registration failed');
+        }
       }
-      setError('');
       setMessage('Signed in successfully.');
       if (onSignedIn) {
         onSignedIn(user.email);
@@ -85,6 +104,19 @@ export const SignIn = ({ reauthentication = false, onSignedIn }: SignInProps) =>
             autoComplete="current-password"
             textContentType="password"
           />
+          {/* only if chris wants it */}
+          {/* {!reauthentication ? (
+            <C.Selector
+              label="Login mode"
+              options={LOGIN_MODE_OPTIONS}
+              value={loginMode}
+              onValueChange={(value) => {
+                if (value === 'automatic' || value === 'customer' || value === 'engineer') {
+                  setLoginMode(value);
+                }
+              }}
+            />
+          ) : null} */}
 
           {!reauthentication ? (
             <C.LinkButton

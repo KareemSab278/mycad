@@ -316,7 +316,7 @@ export const ManageUsers = () => {
   };
 
   const updatePermissions = async () => {
-    if (!user?.is_sub_account || user.is_account_admin || savingPermissions) return;
+    if (!user?.is_sub_account || user.is_account_admin || user.user_id === null || savingPermissions) return;
     const changes: UpdateSubUserPermissionsRequest = {};
     for (const permission of customerPermissions) {
       const nextValue = permissionDraft[permission];
@@ -355,7 +355,7 @@ export const ManageUsers = () => {
   };
 
   const removeSubUser = async (target: Profile) => {
-    if (removing) return;
+    if (target.user_id === null || removing) return;
     setManagementError('');
     setManagementMessage('');
     const fingerprint = JSON.stringify({ action: 'remove', user_id: target.user_id });
@@ -399,6 +399,7 @@ export const ManageUsers = () => {
   const editManagedUser = (managedUser: ManagedSubUser) => {
     if (managedUser.status !== 'active') return;
     const managedProfile: Profile = {
+      mode: 'customer',
       user_id: managedUser.user_id,
       email: managedUser.email,
       firstname: managedUser.firstname,

@@ -16,7 +16,8 @@ const apiConfig = {
   fullUrl: `${process.env.EXPO_PUBLIC_BASE_URL}${process.env.EXPO_PUBLIC_ENDPOINT_PATH}`
 }
 
-const TOKEN_PATTERN = /^mca1\.[A-Za-z0-9_-]{180,300}$/;
+const TOKEN_PATTERN = /^(?:mca1|mce1)\.[A-Za-z0-9_-]{180,300}$/;
+const SERVICE_API_PATH = '/api/v1/my-coinadrink/service';
 
 export type UnauthorizedHandler = (signOut: boolean) => void | Promise<void>;
 
@@ -151,12 +152,14 @@ const request = async <T>(
   path: string,
   method: HttpMethod,
   options: RequestOptions = {},
+  serviceApi = false,
 ): Promise<T> => {
   const authenticated = options.authenticated !== false;
   const base = getApiBase();
-  const target = new URL(`${base.path}${path}`, base.origin);
+  const apiPath = serviceApi ? SERVICE_API_PATH : base.path;
+  const target = new URL(`${apiPath}${path}`, base.origin);
 
-  if (target.origin !== base.origin || !target.pathname.startsWith(`${base.path}/`)) {
+  if (target.origin !== base.origin || !target.pathname.startsWith(`${apiPath}/`)) {
     throw new Error('Invalid MyCoinadrink API path.');
   }
 
@@ -235,6 +238,9 @@ export const Api = {
   Get: <T>(path: string, options: ReadOptions = {}) =>
     request<T>(path, 'GET', options),
 
+  ServiceGet: <T>(path: string, options: ReadOptions = {}) =>
+    request<T>(path, 'GET', options, true),
+
   Post: <T>(path: string, body?: object, options: WriteOptions = {}) =>
     request<T>(path, 'POST', {
       body,
@@ -243,6 +249,14 @@ export const Api = {
       signal: options.signal,
     }),
 
+  ServicePost: <T>(path: string, body: object, options: WriteOptions = {}) =>
+    request<T>(path, 'POST', {
+      body,
+      authenticated: options.authenticated,
+      key: options.key,
+      signal: options.signal,
+    }, true),
+
   Patch: <T>(path: string, body: object, options: WriteOptions = {}) =>
     request<T>(path, 'PUT', {
       body,
@@ -250,6 +264,14 @@ export const Api = {
       key: options.key,
       signal: options.signal,
     }),
+
+  ServicePatch: <T>(path: string, body: object, options: WriteOptions = {}) =>
+    request<T>(path, 'PUT', {
+      body,
+      authenticated: options.authenticated,
+      key: options.key,
+      signal: options.signal,
+    }, true),
 
   Delete: <T>(path: string, body: object, options: WriteOptions = {}) =>
     request<T>(path, 'DELETE', {

@@ -1,32 +1,139 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as A from '../../api';
+import { getEngineerRequestIdentity } from '../../api/engineer';
 import * as C from '../../components';
-import type { EngineerCallListType } from '../../types';
+import { useUserProfile } from '../../hooks/user-profile-context';
+import type { EngineerCallListType, EngineerCallSummary } from '../../types';
 
 const callQueues: { label: string; value: EngineerCallListType }[] = [
   { label: 'My calls', value: 1 },
   { label: 'Awaiting parts', value: 2 },
   { label: 'All my calls', value: 3 },
   { label: 'QR inbox', value: 4 },
+  { label: 'Call inbox', value: 5 },
+  { label: 'All outstanding', value: 99 },
 ];
 
 type Props = {
-  onOpenCallDetails?: () => void;
+  onOpenCallDetails?: (call: EngineerCallSummary) => void;
+  initialMachineNumber?: string | null;
+  initialQueue?: EngineerCallListType;
 };
 
-export const EngineerCalls = ({ onOpenCallDetails }: Props) => {
+export const EngineerCalls = ({
+  onOpenCallDetails,
+  initialMachineNumber,
+  initialQueue = 1,
+}: Props) => {
   const insets = useSafeAreaInsets();
-  const [selectedQueue, setSelectedQueue] = useState('1');
-  const [createCallVisible, setCreateCallVisible] = useState(false);
-  const [callType, setCallType] = useState('P');
-  const [machineNumber, setMachineNumber] = useState('');
+  const { profile } = useUserProfile();
+  const [selectedQueue, setSelectedQueue] = useState(String(initialQueue));
+  const [calls, setCalls] = useState<EngineerCallSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [createCallVisible, setCreateCallVisible] = useState(Boolean(initialMachineNumber));
+  const [savingCall, setSavingCall] = useState(false);
+  const [callType, setCallType] = useState<'P' | 'R'>('P');
+  const [machineNumber, setMachineNumber] = useState(initialMachineNumber ?? '');
   const [notes, setNotes] = useState('');
-  const [filterCode, setFilterCode] = useState('');
-  const [placedBy, setPlacedBy] = useState('S');
-  const [priority, setPriority] = useState('2');
+  const [placedBy, setPlacedBy] = useState<'S' | 'C'>('S');
+  const [priority, setPriority] = useState<'1' | '2'>('2');
   const [reportedBy, setReportedBy] = useState('');
   const [shortIssue, setShortIssue] = useState('');
+
+  const selectedQueueValue = callQueues.find(
+    ({ value }) => String(value) === selectedQueue,
+  )?.value ?? 1;
+
+  const loadCalls = useCallback(async () => {
+    if (!profile) return;
+
+    try {
+      const identity = getEngineerRequestIdentity(profile);
+      const response = await A.Engineer.ListAboutCalls({
+        listType: selectedQueueValue,
+        engineerId: identity.id,
+      });
+      setCalls(response.calls);
+      setError('');
+    } catch (cause: unknown) {
+      console.error('Unable to load engineer service calls:', cause);
+      setError(cause instanceof Error ? cause.message : 'Unable to load service calls.');
+    } finally {
+      setLoading(false);
+    }
+  }, [profile, selectedQueueValue]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      void loadCalls();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loadCalls]);
+
+  const createCall = async () => {
+    if (!profile) {
+      setError('The signed-in profile is unavailable.');
+      return;
+    }
+    if (!/^[1-9][0-9]{0,8}$/.test(machineNumber.trim())) {
+      setError('Enter a valid machine number.');
+      return;
+    }
+    if (callType === 'R' && (!reportedBy.trim() || !shortIssue.trim())) {
+      setError('Enter who reported the fault and a short fault description.');
+      return;
+    }
+
+    setSavingCall(true);
+    setError('');
+    try {
+      const identity = getEngineerRequestIdentity(profile);
+      const response = await A.Engineer.CreateCall({
+        machine: machineNumber.trim(),
+        eng_no: identity.id,
+        notes: notes.trim(),
+        saprev: callType,
+      });
+
+      if (response.status !== 1 || response.error_message || !response.new_call_id) {
+        throw new Error(
+          response.error_message ||
+          response.system_message ||
+          'The service did not confirm that the call was created.',
+        );
+      }
+
+      setCreateCallVisible(false);
+      await loadCalls();
+
+      if (callType === 'R') {
+        const metadata = await A.Engineer.UpdateCallMetadata(response.new_call_id, {
+          placed_type: placedBy,
+          priority,
+          placed_name: reportedBy.trim(),
+          short_issue: shortIssue.trim(),
+        });
+        if (metadata.status !== 4 || metadata.error_message) {
+          throw new Error(
+            `Call ${response.new_call_id} was created, but its fault details were not saved: ${metadata.error_message}`,
+          );
+        }
+      }
+
+      setMachineNumber('');
+      setNotes('');
+      setReportedBy('');
+      setShortIssue('');
+    } catch (cause: unknown) {
+      console.error('Unable to create engineer service call:', cause);
+      setError(cause instanceof Error ? cause.message : 'Unable to create the service call.');
+    } finally {
+      setSavingCall(false);
+    }
+  };
 
   return (
     <View style={styles.screen}>
@@ -34,7 +141,7 @@ export const EngineerCalls = ({ onOpenCallDetails }: Props) => {
         contentContainerStyle={{
           gap: 16,
           paddingBottom: 80,
-          paddingTop: insets.top + 16,
+          paddingTop: insets.top + 70
         }}
       >
         <C.Typography text="Service calls" variant="heading" />
@@ -44,21 +151,55 @@ export const EngineerCalls = ({ onOpenCallDetails }: Props) => {
             value: String(value),
           }))}
           value={selectedQueue}
-          onValueChange={setSelectedQueue}
+          onValueChange={(value) => {
+            setLoading(true);
+            setSelectedQueue(value);
+          }}
         />
-        <C.Box
-          title={callQueues.find(({ value }) => String(value) === selectedQueue)?.label}
-          description="Call results will load here when the engineer API is available."
-        >
-          <C.Typography
-            text="No calls are available yet."
-            variant="caption"
-          />
-          <C.Buttons.Secondary
-            label="Preview call details"
-            onPress={onOpenCallDetails}
-          />
-        </C.Box>
+        {!profile || error ? (
+          <C.Box title="Service calls unavailable">
+            <C.Typography
+              text={profile ? error : 'The signed-in profile is unavailable.'}
+              variant="caption"
+            />
+            {profile ? (
+              <C.Buttons.Secondary
+                label="Retry"
+                onPress={() => {
+                  setLoading(true);
+                  void loadCalls();
+                }}
+              />
+            ) : null}
+          </C.Box>
+        ) : null}
+        {profile && loading ? <C.Loader /> : null}
+        {profile && !loading && !error && calls.length === 0 ? (
+          <C.Box title="No calls" description="There are no calls in this queue.">
+            <C.Typography text="Try another service-call queue." variant="caption" />
+          </C.Box>
+        ) : null}
+        {profile && !loading && !error ? calls.map((call) => (
+          <C.Box
+            key={String(call.call_id)}
+            title={`Call ${call.call_id}`}
+            description={call.site_name || 'Site information unavailable'}
+          >
+            <View style={styles.callDetails}>
+              <C.Typography text={`Machine: ${call.machine_id}`} variant="caption" />
+              {call.fault_desc ? (
+                <C.Typography text={`Fault: ${call.fault_desc}`} variant="caption" />
+              ) : null}
+              {call.engineer ? (
+                <C.Typography text={`Engineer: ${call.engineer}`} variant="caption" />
+              ) : null}
+            </View>
+            <C.Buttons.Secondary
+              label="Open call"
+              onPress={() => onOpenCallDetails?.(call)}
+            />
+          </C.Box>
+        )) : null}
         <C.Buttons.Primary
           label="Create service call"
           onPress={() => setCreateCallVisible(true)}
@@ -75,20 +216,19 @@ export const EngineerCalls = ({ onOpenCallDetails }: Props) => {
           keyboardShouldPersistTaps="handled"
         >
           <C.Typography text="Create service call" variant="title" />
-          <C.Typography
-            text="The form is ready for the service/createCall API. Submitting is disabled until that endpoint is implemented."
-            variant="caption"
-          />
           <C.TextField
             label="Machine number"
             value={machineNumber}
             onChangeText={setMachineNumber}
-            placeholder="Search or enter a machine number"
+            placeholder="Enter a machine number"
+            keyboardType="number-pad"
           />
           <C.Selector
             label="Call type"
             value={callType}
-            onValueChange={setCallType}
+            onValueChange={(value) => {
+              if (value === 'P' || value === 'R') setCallType(value);
+            }}
             options={[
               { label: 'Filter change', value: 'P' },
               { label: 'Repair call', value: 'R' },
@@ -101,18 +241,14 @@ export const EngineerCalls = ({ onOpenCallDetails }: Props) => {
             maxLength={250}
             placeholder="Add notes for the engineer"
           />
-          <C.TextField
-            label="Filter code"
-            value={filterCode}
-            onChangeText={setFilterCode}
-            placeholder="Enter filter code"
-          />
           {callType === 'R' ? (
             <>
               <C.Selector
                 label="Placed by"
                 value={placedBy}
-                onValueChange={setPlacedBy}
+                onValueChange={(value) => {
+                  if (value === 'S' || value === 'C') setPlacedBy(value);
+                }}
                 options={[
                   { label: 'Staff', value: 'S' },
                   { label: 'Customer', value: 'C' },
@@ -121,7 +257,9 @@ export const EngineerCalls = ({ onOpenCallDetails }: Props) => {
               <C.Selector
                 label="Priority"
                 value={priority}
-                onValueChange={setPriority}
+                onValueChange={(value) => {
+                  if (value === '1' || value === '2') setPriority(value);
+                }}
                 options={[
                   { label: 'High', value: '1' },
                   { label: 'Normal', value: '2' },
@@ -143,7 +281,11 @@ export const EngineerCalls = ({ onOpenCallDetails }: Props) => {
               />
             </>
           ) : null}
-          <C.Buttons.Primary label="Create service call" isDisabled />
+          <C.Buttons.Primary
+            label={savingCall ? 'Creating...' : 'Create service call'}
+            onPress={createCall}
+            isDisabled={savingCall || machineNumber.trim().length === 0}
+          />
           <C.Buttons.Secondary
             label="Cancel"
             onPress={() => setCreateCallVisible(false)}
@@ -156,7 +298,10 @@ export const EngineerCalls = ({ onOpenCallDetails }: Props) => {
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
+    flex: 1
+  },
+  callDetails: {
+    gap: 4,
   },
   modal: {
     maxHeight: '90%',

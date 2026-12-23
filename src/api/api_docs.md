@@ -63,6 +63,7 @@ The public barrel in `index.ts` exports these callers:
 | `Site` | List, get, create, update, and delete site-access rules; placeholder for care schedules |
 | `Support` | Submit a query about an invoice |
 | `User` | Get the current user's profile; search active users by full email address (account admins only) |
+| `Engineer` | Fetch service-call counts and filtered service-call lists; manage engineer calls, machines, visits, maps, and assessments |
 | `SubUsers` | List active and removed sub-users, create sub-users, append searched existing users, update permissions, resend invitations, and remove access (account admins only) |
 | `NotificationToken` | Register the device's Expo push token |
 

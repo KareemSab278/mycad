@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Account } from '../api';
 import { Try } from '../helpers/ls';
+import { useAppMode } from './app-mode-context';
 import { useAuth } from './auth-context';
 import type { AccountInfo } from '../types';
 
@@ -18,6 +19,7 @@ const AccountSelectionContext = createContext<AccountSelectionContextValue | nul
 
 export const AccountSelectionProvider = ({ children }: { children: React.ReactNode }) => {
   const { status } = useAuth();
+  const { mode, loading: modeLoading } = useAppMode();
   const [accounts, setAccounts] = useState<AccountInfo[]>([]);
   const [selectedAccountId, setSelectedAccountIdState] = useState('');
   const [loadingAccounts, setLoadingAccounts] = useState(true);
@@ -26,7 +28,13 @@ export const AccountSelectionProvider = ({ children }: { children: React.ReactNo
   useEffect(() => {
     let active = true;
 
-    if (status !== 'signedIn') {
+    if (status !== 'signedIn' || modeLoading) {
+      return () => {
+        active = false;
+      };
+    }
+
+    if (mode === 'engineer') {
       return () => {
         active = false;
       };
@@ -72,19 +80,20 @@ export const AccountSelectionProvider = ({ children }: { children: React.ReactNo
     return () => {
       active = false;
     };
-  }, [status]);
+  }, [mode, modeLoading, status]);
 
   const setSelectedAccountId = useCallback((accountId: string) => {
-    if (!accounts.some((account) => account.account_id === accountId)) {
+    if (mode !== 'customer' || !accounts.some((account) => account.account_id === accountId)) {
       console.error('Cannot select an account that is not linked to the signed-in user.');
       return;
     }
     setSelectedAccountIdState(accountId);
     void Try.save(selectedAccountStorageKey, accountId);
-  }, [accounts]);
+  }, [accounts, mode]);
 
-  const activeAccounts = status === 'signedIn' ? accounts : [];
-  const activeSelectedAccountId = status === 'signedIn' ? selectedAccountId : '';
+  const activeAccounts = status === 'signedIn' && mode === 'customer' ? accounts : [];
+  const activeSelectedAccountId =
+    status === 'signedIn' && mode === 'customer' ? selectedAccountId : '';
   const selectedAccount = activeAccounts.find((account) => account.account_id === activeSelectedAccountId);
 
   return (
@@ -94,7 +103,9 @@ export const AccountSelectionProvider = ({ children }: { children: React.ReactNo
         selectedAccount,
         selectedAccountId: activeSelectedAccountId,
         setSelectedAccountId,
-        loadingAccounts: status === 'signedIn' ? loadingAccounts : status === 'loading',
+        loadingAccounts: status === 'signedIn'
+          ? modeLoading || (mode === 'customer' && loadingAccounts)
+          : status === 'loading',
         accountError: status === 'signedIn' ? accountError : '',
       }}
     >

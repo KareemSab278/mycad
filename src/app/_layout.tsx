@@ -8,11 +8,12 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertProvider } from '../components/Alert/Alert';
 import { AccountSelectionProvider } from '../hooks/account-selection-context';
-import { AppModeProvider } from '../hooks/app-mode-context';
+import { AppModeProvider, useAppMode } from '../hooks/app-mode-context';
 import { AuthProvider, useAuth } from '../hooks/auth-context';
 import { ColorSchemeProvider } from '../hooks/color-scheme-context';
 import { useColorScheme } from '../hooks/use-color-scheme';
 import { UserProfileProvider } from '../hooks/user-profile-context';
+import type { AppMode } from '../types';
 import { SignIn } from '../screens/SignIn';
 
 const backOnlyScreenOptions = {
@@ -23,7 +24,7 @@ const backOnlyScreenOptions = {
   gestureEnabled: Platform.OS === 'ios',
 } as const;
 
-const ReauthenticationModal = () => {
+const ReauthenticationModal = ({ mode }: { mode: AppMode | null }) => {
   const { reauthenticationRequired, setReauthenticationRequired } = useAuth();
   const insets = useSafeAreaInsets();
 
@@ -51,6 +52,7 @@ const ReauthenticationModal = () => {
           {reauthenticationRequired ? (
             <SignIn
               reauthentication
+              {...(mode ? { initialMode: mode } : {})}
               onSignedIn={() => setReauthenticationRequired(false)}
             />
           ) : null}
@@ -60,7 +62,13 @@ const ReauthenticationModal = () => {
   );
 };
 
-const AppNavigation = () => {
+const AppNavigation = ({
+  mode = null,
+  modeLoading = true,
+}: {
+  mode?: AppMode | null;
+  modeLoading?: boolean;
+}) => {
   const colorScheme = useColorScheme();
   const { status } = useAuth();
 
@@ -75,6 +83,8 @@ const AppNavigation = () => {
           <Stack screenOptions={{ headerShown: false, gestureEnabled: false }}>
             <Stack.Protected guard={status === 'signedIn'}>
               <Stack.Screen name="index" />
+            </Stack.Protected>
+            <Stack.Protected guard={status === 'signedIn' && !modeLoading && mode === 'customer'}>
               <Stack.Screen name="Access" />
               <Stack.Screen name="AccessRuleEditor" options={backOnlyScreenOptions} />
               <Stack.Screen name="Machines" options={backOnlyScreenOptions} />
@@ -96,24 +106,29 @@ const AppNavigation = () => {
               <Stack.Screen name="signIn" />
             </Stack.Protected>
           </Stack>
-          <ReauthenticationModal />
+          <ReauthenticationModal mode={mode} />
         </>
       )}
     </ThemeProvider>
   );
 };
 
+const AuthenticatedAppNavigation = () => {
+  const { mode, loading } = useAppMode();
+  return <AppNavigation mode={mode} modeLoading={loading} />;
+};
+
 const AuthenticatedNavigation = () => {
   const { status } = useAuth();
 
   return status === 'signedIn' ? (
-    <AccountSelectionProvider>
-      <UserProfileProvider>
-        <AppModeProvider>
-          <AppNavigation />
-        </AppModeProvider>
-      </UserProfileProvider>
-    </AccountSelectionProvider>
+    <UserProfileProvider>
+      <AppModeProvider>
+        <AccountSelectionProvider>
+          <AuthenticatedAppNavigation />
+        </AccountSelectionProvider>
+      </AppModeProvider>
+    </UserProfileProvider>
   ) : (
     <AppNavigation />
   );

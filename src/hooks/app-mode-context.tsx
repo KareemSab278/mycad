@@ -2,15 +2,10 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useState,
 } from 'react';
-import { Try } from '../helpers/ls';
+import { useUserProfile } from './user-profile-context';
 import type { AppMode, UserRole } from '../types';
-
-const APP_MODE_STORAGE_KEY = 'app-mode';
-const HARDCODED_USER_ROLE: UserRole = 'both';
 
 type AppModeContextValue = {
   userRole: UserRole;
@@ -22,63 +17,21 @@ type AppModeContextValue = {
 
 const AppModeContext = createContext<AppModeContextValue | null>(null);
 
-const getAvailableModes = (role: UserRole): readonly AppMode[] => {
-  if (role === 'both') return ['engineer', 'customer'];
-  return [role];
-};
-
-const getDefaultMode = (role: UserRole): AppMode =>
-  role === 'customer' ? 'customer' : 'engineer';
-
 export const AppModeProvider = ({ children }: { children: React.ReactNode }) => {
-  const userRole = HARDCODED_USER_ROLE;
-  const availableModes = useMemo(() => getAvailableModes(userRole), [userRole]);
-  const defaultMode = getDefaultMode(userRole);
-  const [mode, setCurrentMode] = useState<AppMode>(defaultMode);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadMode = async () => {
-      try {
-        const savedMode: unknown = await Try.get(APP_MODE_STORAGE_KEY);
-        const initialMode =
-          savedMode === 'customer' || savedMode === 'engineer'
-            ? savedMode
-            : defaultMode;
-        const resolvedMode = availableModes.includes(initialMode)
-          ? initialMode
-          : defaultMode;
-
-        if (active) {
-          setCurrentMode(resolvedMode);
-          if (resolvedMode !== savedMode) {
-            await Try.save(APP_MODE_STORAGE_KEY, resolvedMode);
-          }
-        }
-      } catch (error) {
-        console.error('Unable to load the saved app mode:', error);
-        if (active) setCurrentMode(defaultMode);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void loadMode();
-    return () => {
-      active = false;
-    };
-  }, [availableModes, defaultMode]);
+  const { profile, loading: profileLoading } = useUserProfile();
+  const mode = profile?.mode ?? 'customer';
+  const userRole = profile?.mode ?? 'customer';
+  const availableModes = useMemo(
+    () => profile ? [profile.mode] : [],
+    [profile],
+  );
+  const loading = profileLoading || !profile;
 
   const setMode = useCallback(async (nextMode: AppMode) => {
-    if (!availableModes.includes(nextMode)) {
+    if (!profile || nextMode !== profile.mode) {
       console.error(`The ${nextMode} mode is not available for this user.`);
-      return;
     }
-    setCurrentMode(nextMode);
-    await Try.save(APP_MODE_STORAGE_KEY, nextMode);
-  }, [availableModes]);
+  }, [profile]);
 
   const value = useMemo(
     () => ({ userRole, mode, availableModes, loading, setMode }),

@@ -5,6 +5,8 @@ import type { GoogleMapCanvasProps } from './GoogleMapCanvas.types';
 export const GoogleMapCanvas = ({
   region,
   userLocation,
+  markers,
+  onMarkerPress,
   apiKey,
 }: GoogleMapCanvasProps) => {
   if (!apiKey) return null;
@@ -29,6 +31,17 @@ export const GoogleMapCanvas = ({
               title="Your location"
             />
           ) : null}
+          {markers.map((marker) => (
+            <Marker
+              key={marker.id}
+              position={{
+                lat: marker.coordinate.latitude,
+                lng: marker.coordinate.longitude,
+              }}
+              title={marker.title}
+              onClick={() => onMarkerPress(marker.id)}
+            />
+          ))}
         </Map>
       </APIProvider>
     </View>

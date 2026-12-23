@@ -1,4 +1,5 @@
 
+import type { AppMode } from './app-mode';
 import type { Scalar } from './api';
 
 export type ProfileFlag = boolean | 0 | 1 | '0' | '1';
@@ -18,7 +19,11 @@ export type LoginCredentials = {
 };
 
 export type Profile = {
-  user_id: Scalar;
+  mode: AppMode;
+  user_id: Scalar | null;
+  staff_user_id?: Scalar;
+  employee_id?: Scalar;
+  engineer_id?: Scalar;
   firstname: string;
   lastname: string;
   email: string;
@@ -32,11 +37,39 @@ export type Profile = {
   can_edit_care_schedule: boolean;
 };
 
-export type ProfilePayload = Omit<Profile, ProfileFlagKey> &
+export type CustomerProfilePayload = Omit<
+  Profile,
+  'mode' | 'staff_user_id' | 'employee_id' | 'engineer_id' | ProfileFlagKey
+> & {
+  mode: 'customer';
+  user_id: Scalar;
+  engineer_id: Scalar;
+} &
   Record<ProfileFlagKey, ProfileFlag>;
 
+export type EngineerProfilePayload = {
+  mode: 'engineer';
+  user_id: null;
+  staff_user_id: Scalar;
+  employee_id: Scalar;
+  engineer_id: Scalar;
+  firstname: string;
+  lastname: string;
+  email: string;
+};
+
+export type ProfilePayload = CustomerProfilePayload | EngineerProfilePayload;
+
+export type CustomerSearchProfilePayload = Omit<
+  CustomerProfilePayload,
+  'mode' | 'engineer_id'
+> & {
+  mode?: 'customer';
+  engineer_id?: Scalar;
+};
+
 export type UserSearchResponse = {
-  data: ProfilePayload;
+  data: CustomerSearchProfilePayload;
   meta: {
     request_id: string;
   };

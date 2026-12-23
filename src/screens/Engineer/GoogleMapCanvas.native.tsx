@@ -9,6 +9,8 @@ import type { GoogleMapCanvasProps } from './GoogleMapCanvas.types';
 export const GoogleMapCanvas = ({
   region,
   userLocation,
+  markers,
+  onMarkerPress,
   onRegionChangeComplete,
 }: GoogleMapCanvasProps) => (
   <MapView
@@ -30,6 +32,15 @@ export const GoogleMapCanvas = ({
         description="Current device location"
       />
     ) : null}
+    {markers.map((marker) => (
+      <Marker
+        key={marker.id}
+        coordinate={marker.coordinate}
+        title={marker.title}
+        description={marker.description}
+        onPress={() => onMarkerPress(marker.id)}
+      />
+    ))}
   </MapView>
 );
 

@@ -20,7 +20,12 @@ import { useAppMode } from '../../hooks/app-mode-context';
 import { useAuth } from '../../hooks/auth-context';
 import { useTheme } from '../../hooks/use-theme';
 import { useUserProfile } from '../../hooks/user-profile-context';
-import type { AppMode } from '../../types';
+import type {
+  AppMode,
+  EngineerCallListType,
+  EngineerCallSummary,
+  EngineerMachineSummary,
+} from '../../types';
 import { Access } from '../../screens/Access';
 import { Account } from '../../screens/Account';
 // import { ComponentsDemo } from '../../screens/ComponentsDemo';
@@ -66,9 +71,17 @@ type ScreenProps = {
     machineId: string,
     intent?: 'service_history',
   ) => void;
-  onNavigate?: (destination: HomeQuickLinkRoute | EngineerDestination) => void;
-  onOpenCallDetails?: () => void;
-  onOpenMachineDetails?: () => void;
+  onNavigate?: (
+    destination: HomeQuickLinkRoute | EngineerDestination,
+    callQueue?: EngineerCallListType,
+  ) => void;
+  onOpenCallDetails?: (call: EngineerCallSummary) => void;
+  onOpenMachineDetails?: (machine: EngineerMachineSummary) => void;
+  call?: EngineerCallSummary | null;
+  machine?: EngineerMachineSummary | null;
+  initialMachineNumber?: string | null;
+  initialQueue?: EngineerCallListType;
+  onCreateCall?: (machineId: string) => void;
   onBack?: () => void;
   initialMapView?: 'calls' | 'filters';
   onMapViewChange?: (view: 'calls' | 'filters') => void;
@@ -126,7 +139,7 @@ export const Router = () => {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const keyboardVisible = useKeyboardState((state) => state.isVisible);
-  const { profile, loading: profileLoading } = useUserProfile();
+  const { profile, loading: profileLoading, error: profileError } = useUserProfile();
   const { accounts, selectedAccountId } = useAccountSelection();
   const { mode, userRole, loading: modeLoading, setMode } = useAppMode();
   const { setStatus } = useAuth();
@@ -149,6 +162,11 @@ export const Router = () => {
   const [hasNavigated, setHasNavigated] = useState(false);
   const [pendingRoute, setPendingRoute] = useState<Route | null>(null);
   const [engineerSubPage, setEngineerSubPage] = useState<'callDetails' | 'machineDetails' | null>(null);
+  const [selectedEngineerCall, setSelectedEngineerCall] = useState<EngineerCallSummary | null>(null);
+  const [selectedEngineerMachine, setSelectedEngineerMachine] = useState<EngineerMachineSummary | null>(null);
+  const [pendingMachineCall, setPendingMachineCall] = useState<string | null>(null);
+  const [callsScreenInstance, setCallsScreenInstance] = useState(0);
+  const [initialEngineerCallQueue, setInitialEngineerCallQueue] = useState<EngineerCallListType>(1);
   const [engineerMapInitialView, setEngineerMapInitialView] = useState<'calls' | 'filters'>('calls');
   const [accountModalVisible, setAccountModalVisible] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -166,10 +184,25 @@ export const Router = () => {
     const nextIndex = visibleRoutes.indexOf(route);
     if (nextIndex === currentIndex) return;
 
+    if (route.key !== 'calls') setPendingMachineCall(null);
     setTransitionDirection(nextIndex > currentIndex ? 1 : -1);
     setHasNavigated(true);
     setEngineerSubPage(null);
     setPendingRoute(route);
+  };
+  const openEngineerCall = (call: EngineerCallSummary) => {
+    setSelectedEngineerCall(call);
+    setEngineerSubPage('callDetails');
+  };
+  const openEngineerMachine = (machine: EngineerMachineSummary) => {
+    setSelectedEngineerMachine(machine);
+    setEngineerSubPage('machineDetails');
+  };
+  const createCallForMachine = (machineId: string) => {
+    setPendingMachineCall(machineId);
+    setCallsScreenInstance((instance) => instance + 1);
+    const callsRoute = engineerRoutes.find(({ key }) => key === 'calls');
+    if (callsRoute) selectRoute(callsRoute);
   };
   const swipeGesture = usePanGesture({
     enabled: pendingRoute === null && !isEngineerSubPage,
@@ -196,7 +229,10 @@ export const Router = () => {
     const supportRoute = routes.find((route) => route.key === 'support');
     if (supportRoute) selectRoute(supportRoute);
   };
-  const navigate = (destination: HomeQuickLinkRoute | EngineerDestination) => {
+  const navigate = (
+    destination: HomeQuickLinkRoute | EngineerDestination,
+    callQueue?: EngineerCallListType,
+  ) => {
     if (destination === 'DeliveryScheduleEditor') {
       router.push({
         pathname: '/DeliveryScheduleEditor',
@@ -212,6 +248,7 @@ export const Router = () => {
       return;
     }
     const routeKey = destination === 'filterDueMap' ? 'maps' : destination;
+    if (destination === 'calls') setInitialEngineerCallQueue(callQueue ?? 1);
     if (destination === 'filterDueMap') setEngineerMapInitialView('filters');
     else if (destination === 'maps') setEngineerMapInitialView('calls');
     const route = engineerRoutes.find(({ key }) => key === routeKey);
@@ -247,6 +284,9 @@ export const Router = () => {
   const handleModeSwitch = async (nextMode: AppMode) => {
     setActiveRouteKey('home');
     setEngineerSubPage(null);
+    setSelectedEngineerCall(null);
+    setSelectedEngineerMachine(null);
+    setPendingMachineCall(null);
     await setMode(nextMode);
   };
 
@@ -265,7 +305,18 @@ export const Router = () => {
     }
   };
 
-  if (modeLoading) return <C.Loader />;
+  if (profileError) {
+    return (
+      <C.Container>
+        <C.Alert
+          tone="error"
+          title="Profile unavailable"
+          message={profileError}
+        />
+      </C.Container>
+    );
+  }
+  if (profileLoading || modeLoading) return <C.Loader />;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -278,7 +329,13 @@ export const Router = () => {
       )}
       <GestureDetector gesture={swipeGesture}>
         <Animated.View
-          key={isEngineerSubPage ? engineerSubPage : activeRoute.key}
+          key={
+            isEngineerSubPage
+              ? engineerSubPage
+              : activeRoute.key === 'calls'
+                ? `calls-${callsScreenInstance}`
+                : activeRoute.key
+          }
           entering={
             hasNavigated
               ? transitionDirection > 0
@@ -299,8 +356,13 @@ export const Router = () => {
             onOpenSupport={openSupport}
             onOpenMachine={openMachine}
             onNavigate={navigate}
-            onOpenCallDetails={() => setEngineerSubPage('callDetails')}
-            onOpenMachineDetails={() => setEngineerSubPage('machineDetails')}
+            onOpenCallDetails={openEngineerCall}
+            onOpenMachineDetails={openEngineerMachine}
+            call={selectedEngineerCall}
+            machine={selectedEngineerMachine}
+            initialMachineNumber={pendingMachineCall}
+            initialQueue={initialEngineerCallQueue}
+            onCreateCall={createCallForMachine}
             onBack={() => setEngineerSubPage(null)}
             initialMapView={engineerMapInitialView}
             onMapViewChange={setEngineerMapInitialView}
