@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as A from '../../api';
 import { getEngineerRequestIdentity } from '../../api/engineer';
@@ -50,10 +50,9 @@ const visitRows = (visit: EngineerVisit, index: number) => (
 
 type Props = {
   call?: EngineerCallSummary | null;
-  onBack: () => void;
 };
 
-export const EngineerCallDetails = ({ call, onBack }: Props) => {
+export const EngineerCallDetails = ({ call }: Props) => {
   const insets = useSafeAreaInsets();
   const { profile } = useUserProfile();
   const [selectedTab, setSelectedTab] = useState<(typeof detailTabs)[number]['value']>('call');
@@ -254,10 +253,9 @@ export const EngineerCallDetails = ({ call, onBack }: Props) => {
         contentContainerStyle={{
           gap: 16,
           paddingBottom: 32,
-          paddingTop: insets.top + 16,
+          paddingTop: Platform.OS === 'android' ? insets.top + 16 : 16,
         }}
       >
-        <C.Buttons.Ghost label="Back to service calls" onPress={onBack} />
         <C.Typography
           text={call ? `Call ${call.call_id}` : 'Call details'}
           variant="heading"

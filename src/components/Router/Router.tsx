@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { ClipboardList, House, Map, Menu as MenuIcon, MessageCircleText, PcCase, ShieldUser, UserRound } from 'lucide-react-native';
 import type { ComponentType } from 'react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useKeyboardState } from 'react-native-keyboard-controller';
@@ -20,6 +20,7 @@ import { useAppMode } from '../../hooks/app-mode-context';
 import { useAuth } from '../../hooks/auth-context';
 import { useTheme } from '../../hooks/use-theme';
 import { useUserProfile } from '../../hooks/user-profile-context';
+import { useEngineerNavigation } from '../../hooks/engineer-navigation-context';
 import type {
   AppMode,
   EngineerCallListType,
@@ -32,10 +33,8 @@ import { Account } from '../../screens/Account';
 import { Home } from '../../screens/Home';
 import type { HomeQuickLinkRoute } from '../../screens/Home/HomeQuickLinks';
 import {
-  EngineerCallDetails,
   EngineerCalls,
   EngineerHome,
-  EngineerMachineDetails,
   EngineerMachines,
   EngineerMaps,
   type EngineerDestination,
@@ -77,12 +76,8 @@ type ScreenProps = {
   ) => void;
   onOpenCallDetails?: (call: EngineerCallSummary) => void;
   onOpenMachineDetails?: (machine: EngineerMachineSummary) => void;
-  call?: EngineerCallSummary | null;
-  machine?: EngineerMachineSummary | null;
   initialMachineNumber?: string | null;
   initialQueue?: EngineerCallListType;
-  onCreateCall?: (machineId: string) => void;
-  onBack?: () => void;
   initialMapView?: 'calls' | 'filters';
   onMapViewChange?: (view: 'calls' | 'filters') => void;
 };
@@ -143,6 +138,11 @@ export const Router = () => {
   const { accounts, selectedAccountId } = useAccountSelection();
   const { mode, userRole, loading: modeLoading, setMode } = useAppMode();
   const { setStatus } = useAuth();
+  const {
+    setSelectedCall,
+    setSelectedMachine,
+    registerMachineCallHandler,
+  } = useEngineerNavigation();
   const landscapeWeb = Platform.OS === 'web' && width > height;
   const routes: Route[] = mode === 'engineer' ? [...engineerRoutes] : [...customerRoutes];
   const visibleRoutes = mode === 'engineer' ? routes : routes.filter((route) => {
@@ -161,9 +161,6 @@ export const Router = () => {
   const [transitionDirection, setTransitionDirection] = useState<1 | -1>(1);
   const [hasNavigated, setHasNavigated] = useState(false);
   const [pendingRoute, setPendingRoute] = useState<Route | null>(null);
-  const [engineerSubPage, setEngineerSubPage] = useState<'callDetails' | 'machineDetails' | null>(null);
-  const [selectedEngineerCall, setSelectedEngineerCall] = useState<EngineerCallSummary | null>(null);
-  const [selectedEngineerMachine, setSelectedEngineerMachine] = useState<EngineerMachineSummary | null>(null);
   const [pendingMachineCall, setPendingMachineCall] = useState<string | null>(null);
   const [callsScreenInstance, setCallsScreenInstance] = useState(0);
   const [initialEngineerCallQueue, setInitialEngineerCallQueue] = useState<EngineerCallListType>(1);
@@ -172,10 +169,7 @@ export const Router = () => {
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const activeRoute = routes.find((route) => route.key === activeRouteKey) ?? routes[0] as Route;
-  const isEngineerSubPage = mode === 'engineer' && engineerSubPage !== null;
-  const ActiveScreen = isEngineerSubPage
-    ? (engineerSubPage === 'callDetails' ? EngineerCallDetails : EngineerMachineDetails) as ComponentType<ScreenProps>
-    : activeRoute.Screen as ComponentType<ScreenProps>;
+  const ActiveScreen = activeRoute.Screen as ComponentType<ScreenProps>;
   const selectRoute = (route: Route) => {
     if (pendingRoute) return;
 
@@ -187,25 +181,34 @@ export const Router = () => {
     if (route.key !== 'calls') setPendingMachineCall(null);
     setTransitionDirection(nextIndex > currentIndex ? 1 : -1);
     setHasNavigated(true);
-    setEngineerSubPage(null);
     setPendingRoute(route);
   };
   const openEngineerCall = (call: EngineerCallSummary) => {
-    setSelectedEngineerCall(call);
-    setEngineerSubPage('callDetails');
+    setSelectedCall(call);
+    router.push('/EngineerCallDetails');
   };
   const openEngineerMachine = (machine: EngineerMachineSummary) => {
-    setSelectedEngineerMachine(machine);
-    setEngineerSubPage('machineDetails');
+    setSelectedMachine(machine);
+    router.push('/EngineerMachineDetails');
   };
-  const createCallForMachine = (machineId: string) => {
+  const createCallForMachine = useCallback((machineId: string) => {
     setPendingMachineCall(machineId);
     setCallsScreenInstance((instance) => instance + 1);
     const callsRoute = engineerRoutes.find(({ key }) => key === 'calls');
-    if (callsRoute) selectRoute(callsRoute);
-  };
+    if (callsRoute && activeRouteKey !== callsRoute.key && !pendingRoute) {
+      const currentIndex = engineerRoutes.findIndex(({ key }) => key === activeRouteKey);
+      const nextIndex = engineerRoutes.indexOf(callsRoute);
+      setTransitionDirection(nextIndex > currentIndex ? 1 : -1);
+      setHasNavigated(true);
+      setPendingRoute(callsRoute);
+    }
+  }, [activeRouteKey, pendingRoute]);
+  useEffect(() => {
+    registerMachineCallHandler(createCallForMachine);
+    return () => registerMachineCallHandler(null);
+  }, [createCallForMachine, registerMachineCallHandler]);
   const swipeGesture = usePanGesture({
-    enabled: pendingRoute === null && !isEngineerSubPage,
+    enabled: pendingRoute === null,
     activeOffsetX: [-15, 15],
     failOffsetY: [-15, 15],
     runOnJS: true,
@@ -283,9 +286,8 @@ export const Router = () => {
 
   const handleModeSwitch = async (nextMode: AppMode) => {
     setActiveRouteKey('home');
-    setEngineerSubPage(null);
-    setSelectedEngineerCall(null);
-    setSelectedEngineerMachine(null);
+    setSelectedCall(null);
+    setSelectedMachine(null);
     setPendingMachineCall(null);
     await setMode(nextMode);
   };
@@ -320,7 +322,7 @@ export const Router = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      {landscapeWeb && !keyboardVisible && !isEngineerSubPage && (
+      {landscapeWeb && !keyboardVisible && (
         <LandscapeNavigation
           routes={visibleRoutes}
           activeRoute={activeRoute}
@@ -330,11 +332,9 @@ export const Router = () => {
       <GestureDetector gesture={swipeGesture}>
         <Animated.View
           key={
-            isEngineerSubPage
-              ? engineerSubPage
-              : activeRoute.key === 'calls'
-                ? `calls-${callsScreenInstance}`
-                : activeRoute.key
+            activeRoute.key === 'calls'
+              ? `calls-${callsScreenInstance}`
+              : activeRoute.key
           }
           entering={
             hasNavigated
@@ -358,16 +358,12 @@ export const Router = () => {
             onNavigate={navigate}
             onOpenCallDetails={openEngineerCall}
             onOpenMachineDetails={openEngineerMachine}
-            call={selectedEngineerCall}
-            machine={selectedEngineerMachine}
             initialMachineNumber={pendingMachineCall}
             initialQueue={initialEngineerCallQueue}
-            onCreateCall={createCallForMachine}
-            onBack={() => setEngineerSubPage(null)}
             initialMapView={engineerMapInitialView}
             onMapViewChange={setEngineerMapInitialView}
           />
-          {!profileLoading && !isEngineerSubPage && activeRoute.key === 'home' ? (
+          {!profileLoading && activeRoute.key === 'home' ? (
             <View pointerEvents="box-none" style={styles.userButton}>
               <C.UserModal
                 visible={accountModalVisible}
@@ -387,7 +383,7 @@ export const Router = () => {
           ) : null}
         </Animated.View>
       </GestureDetector>
-      {!isEngineerSubPage && !landscapeWeb && !keyboardVisible && visibleRoutes.length > 1 && <View
+      {!landscapeWeb && !keyboardVisible && visibleRoutes.length > 1 && <View
         style={[
           styles.navigation,
           { backgroundColor: theme.backgroundElement, borderTopColor: theme.border },

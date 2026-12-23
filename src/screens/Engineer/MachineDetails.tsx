@@ -36,11 +36,10 @@ const detailsForRow = (row: EngineerApiRecord, fields: [string, string][]) =>
 
 type Props = {
   machine?: EngineerMachineSummary | null;
-  onBack: () => void;
   onCreateCall?: (machineId: string) => void;
 };
 
-export const EngineerMachineDetails = ({ machine, onBack, onCreateCall }: Props) => {
+export const EngineerMachineDetails = ({ machine, onCreateCall }: Props) => {
   const insets = useSafeAreaInsets();
   const [selectedTab, setSelectedTab] = useState<(typeof detailTabs)[number]['value']>('machine');
   const [details, setDetails] = useState<EngineerMachineDetailsResponse | null>(null);
@@ -114,10 +113,9 @@ export const EngineerMachineDetails = ({ machine, onBack, onCreateCall }: Props)
         contentContainerStyle={{
           gap: 16,
           paddingBottom: 32,
-          paddingTop: insets.top + 16,
+          paddingTop: insets.top + 70,
         }}
       >
-        <C.Buttons.Ghost label="Back to machine lookup" onPress={onBack} />
         <C.Typography
           text={machine ? `Machine ${machine.machine_id}` : 'Machine details'}
           variant="heading"
@@ -267,7 +265,7 @@ export const EngineerMachineDetails = ({ machine, onBack, onCreateCall }: Props)
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
+    flex: 1
   },
   data: {
     gap: 6,

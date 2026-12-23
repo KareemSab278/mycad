@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Activity, BarChart3, BookOpen, History, Wrench } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Machine } from '../../api';
 import * as C from '../../components';
@@ -349,7 +349,7 @@ export const MachineDetails = () => {
           flexGrow: 1,
           justifyContent: 'flex-start',
           paddingBottom: 30,
-          paddingTop: insets.top + (Platform.OS === 'android' ? 12 : 60),
+          paddingTop: insets.top + 60,
         }}
       >
         <View style={styles.page}>
