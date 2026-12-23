@@ -37,6 +37,12 @@
       "expo-router",
       "expo-notifications",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow myCAD to use your location to show nearby service calls and machines."
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Allow myCAD to use the camera to scan machine QR codes."

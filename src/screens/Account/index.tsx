@@ -2,10 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Auth } from '../../api';
 import * as C from '../../components';
 import { useAccountSelection } from '../../hooks/account-selection-context';
-import { useAuth } from '../../hooks/auth-context';
 import { useUserProfile } from '../../hooks/user-profile-context';
 import { SalesChart } from '../Machines/Components/SalesChart';
 import { ServiceHistoryModal } from '../Machines/Components/ServiceHistoryModal';
@@ -23,7 +21,6 @@ type Props = {
 export const Account = ({ onOpenMachine }: Props) => {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { setStatus } = useAuth();
   const { profile, loading, error: profileError } = useUserProfile();
   const canEditDelivery = profile?.can_edit_delivery === true;
   const canViewMachines = profile?.can_view_machines === true;
@@ -34,26 +31,8 @@ export const Account = ({ onOpenMachine }: Props) => {
     loadingAccounts,
     accountError,
   } = useAccountSelection();
-  const [accountModalVisible, setAccountModalVisible] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-  const [signOutError, setSignOutError] = useState(false);
   const [deliveryScheduleVisible, setDeliveryScheduleVisible] = useState(false);
   const [serviceHistoryVisible, setServiceHistoryVisible] = useState(false);
-
-  const handleSignOut = async () => {
-    setSigningOut(true);
-    setSignOutError(false);
-    try {
-      await Auth.LogOut();
-      setStatus('signedOut');
-      router.replace('/signIn');
-    } catch (error) {
-      console.error('Unable to sign out:', error);
-      setSignOutError(true);
-    } finally {
-      setSigningOut(false);
-    }
-  };
 
   const editDeliveryOrder = (orderNo: number) => {
     if (!canEditDelivery || !selectedAccountId) return;
@@ -120,19 +99,6 @@ export const Account = ({ onOpenMachine }: Props) => {
         )}
       </C.Container>
 
-      <View pointerEvents="box-none" style={styles.userButton}>
-        <C.UserModal
-          visible={accountModalVisible}
-          onVisibleChange={setAccountModalVisible}
-          email={profile?.email ?? ''}
-          isAccountAdmin={profile?.is_account_admin === true}
-          onManageUsers={() => router.push('/ManageUsers')}
-          accountNames={accounts.map((account) => account.company_name)}
-          signingOut={signingOut}
-          signOutError={signOutError}
-          onSignOut={handleSignOut}
-        />
-      </View>
       {canViewMachines ? (
         <ServiceHistoryModal
           visible={serviceHistoryVisible}
@@ -156,11 +122,5 @@ export const Account = ({ onOpenMachine }: Props) => {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-  },
-  userButton: {
-    bottom: 16,
-    position: 'absolute',
-    right: 16,
-    zIndex: 1,
   },
 });

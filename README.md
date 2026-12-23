@@ -25,6 +25,7 @@ src/
     _layout.tsx              App-wide providers and navigation stack
     index.tsx                Expo Router entry; renders the custom Router
   screens/                   Screen implementations and screen-local styles
+    Engineer/                Engineer-mode dashboard, calls, machine lookup, and maps
   components/                Shared, reusable UI components
   constants/                 Colors, spacing, fonts, and layout constants
   helpers/                   Shared platform and app helpers
@@ -58,6 +59,8 @@ The root layout installs the gesture-handler, HeroUI Native, and Expo Router the
 | Sign in | Shown when signed out; route is `/signIn` | `src/app/signIn.tsx` |
 
 The main navigation is the `routes` list in `src/components/Router/Router.tsx`; it switches screens inside the `/` route, so **Support is an in-app destination, not a `/Support` URL**. Expo Router also has file routes for `/Access`, `/Machines`, and `/ComponentsDemo`, but the usual way to move between the main app screens is the in-app navigation above.
+
+The in-app router presents separate customer and engineer navigation sets. The temporary role and mode state lives in `src/hooks/app-mode-context.tsx`: users with both roles open Engineer mode on first use, can switch from the profile modal, and keep their last selected mode in local storage. The role is currently hardcoded for UI work; it is not an authorization boundary.
 
 To add or remove a main navigation destination, update the `routes` list in `src/components/Router/Router.tsx`. To add a URL/deep-link route, add the corresponding file under `src/app/` and register it in `src/app/_layout.tsx`.
 
@@ -161,5 +164,9 @@ Screens without keyboard input still need safe-area handling when their content 
 The repository includes helpers for network reachability and storage. The push-token helper file currently contains commented-out implementation, so push notifications should not be treated as an active app feature.
 
 Sign in posts to `/auth/login` and stores the returned bearer token. The app validates saved sessions with `/me`; Home loads the user's profile and linked accounts from `/me` and `/accounts`, then retrieves installed machines using the account-scoped, cursor-paginated endpoint. API response types are defined under `src/types`.
+
+Engineer maps use Google Maps. Native builds require separate `GOOGLE_MAPS_IOS_API_KEY` and `GOOGLE_MAPS_ANDROID_API_KEY` credentials for their Maps SDKs; web uses `EXPO_PUBLIC_GOOGLE_MAPS_JS_API_KEY` or the existing `EXPO_PUBLIC_MAPS_KEY`. A Maps JavaScript API key is not treated as a native SDK key. Restrict each key to its platform and required Maps SDK/API; native key changes require a new development build. Location permission is requested only when the engineer opens Maps.
+
+Engineer screens and provisional response contracts are under `src/screens/Engineer` and `src/types/engineer.ts`. `src/api/engineer.ts` currently exposes typed, explicitly unimplemented operations based on `engineer_mode_port.md`; engineer lists and detail screens show unavailable/empty states instead of sample records until those endpoints are built.
 
 The mobile API examples do not include product-catalog or order endpoints, account-setup fields, or delivery/customer-care schedules. Those parts of the UI must not present local mock data as live account data; unavailable capabilities are identified in the relevant screens.

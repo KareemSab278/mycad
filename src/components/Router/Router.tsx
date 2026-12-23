@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { House, Menu as MenuIcon, MessageCircleText, PcCase, ShieldUser, UserRound } from 'lucide-react-native';
+import { ClipboardList, House, Map, Menu as MenuIcon, MessageCircleText, PcCase, ShieldUser, UserRound } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
@@ -13,15 +13,28 @@ import Animated, {
   SlideOutRight,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Auth } from '../../api';
 import * as C from '../../components';
 import { useAccountSelection } from '../../hooks/account-selection-context';
+import { useAppMode } from '../../hooks/app-mode-context';
+import { useAuth } from '../../hooks/auth-context';
 import { useTheme } from '../../hooks/use-theme';
 import { useUserProfile } from '../../hooks/user-profile-context';
+import type { AppMode } from '../../types';
 import { Access } from '../../screens/Access';
 import { Account } from '../../screens/Account';
 // import { ComponentsDemo } from '../../screens/ComponentsDemo';
 import { Home } from '../../screens/Home';
 import type { HomeQuickLinkRoute } from '../../screens/Home/HomeQuickLinks';
+import {
+  EngineerCallDetails,
+  EngineerCalls,
+  EngineerHome,
+  EngineerMachineDetails,
+  EngineerMachines,
+  EngineerMaps,
+  type EngineerDestination,
+} from '../../screens/Engineer';
 import { Machines } from '../../screens/Machines';
 import { Support } from '../../screens/Support';
 import { Button } from '../Buttons/Buttons';
@@ -29,16 +42,23 @@ import { styles } from './style';
 
 const ANIMATION_DURATION = 100;
 
-const routes = [
-  { label: 'Home', Screen: Home, Icon: House },
-  { label: 'Account', Screen: Account, Icon: UserRound },
-  { label: 'Machines', Screen: Machines, Icon: PcCase },
-  { label: 'Access', tabLabel: 'Site', Screen: Access, Icon: ShieldUser },
-  { label: 'Support', Screen: Support, Icon: MessageCircleText },
+const customerRoutes = [
+  { key: 'home', label: 'Home', Screen: Home, Icon: House },
+  { key: 'account', label: 'Account', Screen: Account, Icon: UserRound },
+  { key: 'machines', label: 'Machines', Screen: Machines, Icon: PcCase },
+  { key: 'access', label: 'Access', tabLabel: 'Site', Screen: Access, Icon: ShieldUser },
+  { key: 'support', label: 'Support', Screen: Support, Icon: MessageCircleText },
   // { label: 'Components Demo', Screen: ComponentsDemo, Icon: CircleQuestionMark },
-];
+] as const;
 
-type Route = (typeof routes)[number];
+const engineerRoutes = [
+  { key: 'home', label: 'Home', Screen: EngineerHome, Icon: House },
+  { key: 'calls', label: 'Service Calls', Screen: EngineerCalls, Icon: ClipboardList },
+  { key: 'machines', label: 'Machines', Screen: EngineerMachines, Icon: PcCase },
+  { key: 'maps', label: 'Maps', Screen: EngineerMaps, Icon: Map },
+] as const;
+
+type Route = (typeof customerRoutes)[number] | (typeof engineerRoutes)[number];
 type ScreenProps = {
   onOpenSupport?: () => void;
   onOpenMachine?: (
@@ -46,7 +66,12 @@ type ScreenProps = {
     machineId: string,
     intent?: 'service_history',
   ) => void;
-  onNavigate?: (destination: HomeQuickLinkRoute) => void;
+  onNavigate?: (destination: HomeQuickLinkRoute | EngineerDestination) => void;
+  onOpenCallDetails?: () => void;
+  onOpenMachineDetails?: () => void;
+  onBack?: () => void;
+  initialMapView?: 'calls' | 'filters';
+  onMapViewChange?: (view: 'calls' | 'filters') => void;
 };
 
 const LandscapeNavigation = ({
@@ -101,10 +126,13 @@ export const Router = () => {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const keyboardVisible = useKeyboardState((state) => state.isVisible);
-  const { profile } = useUserProfile();
-  const { selectedAccountId } = useAccountSelection();
+  const { profile, loading: profileLoading } = useUserProfile();
+  const { accounts, selectedAccountId } = useAccountSelection();
+  const { mode, userRole, loading: modeLoading, setMode } = useAppMode();
+  const { setStatus } = useAuth();
   const landscapeWeb = Platform.OS === 'web' && width > height;
-  const visibleRoutes = routes.filter((route) => {
+  const routes: Route[] = mode === 'engineer' ? [...engineerRoutes] : [...customerRoutes];
+  const visibleRoutes = mode === 'engineer' ? routes : routes.filter((route) => {
     if (route.label === 'Home') return true;
     if (route.label === 'Account') return true;
     if (route.label === 'Machines') return profile?.can_view_machines === true;
@@ -116,25 +144,35 @@ export const Router = () => {
       profile?.can_edit_care_schedule
     );
   });
-  const [activeRoute, setActiveRoute] = useState<Route>(routes[0]);
+  const [activeRouteKey, setActiveRouteKey] = useState('home');
   const [transitionDirection, setTransitionDirection] = useState<1 | -1>(1);
   const [hasNavigated, setHasNavigated] = useState(false);
   const [pendingRoute, setPendingRoute] = useState<Route | null>(null);
-  const ActiveScreen = activeRoute.Screen as ComponentType<ScreenProps>;
+  const [engineerSubPage, setEngineerSubPage] = useState<'callDetails' | 'machineDetails' | null>(null);
+  const [engineerMapInitialView, setEngineerMapInitialView] = useState<'calls' | 'filters'>('calls');
+  const [accountModalVisible, setAccountModalVisible] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
+  const activeRoute = routes.find((route) => route.key === activeRouteKey) ?? routes[0] as Route;
+  const isEngineerSubPage = mode === 'engineer' && engineerSubPage !== null;
+  const ActiveScreen = isEngineerSubPage
+    ? (engineerSubPage === 'callDetails' ? EngineerCallDetails : EngineerMachineDetails) as ComponentType<ScreenProps>
+    : activeRoute.Screen as ComponentType<ScreenProps>;
   const selectRoute = (route: Route) => {
     if (pendingRoute) return;
 
-    if (!visibleRoutes.includes(route)) return;
-    const currentIndex = visibleRoutes.indexOf(activeRoute);
+    if (!visibleRoutes.some(({ key }) => key === route.key)) return;
+    const currentIndex = visibleRoutes.findIndex(({ key }) => key === activeRoute.key);
     const nextIndex = visibleRoutes.indexOf(route);
     if (nextIndex === currentIndex) return;
 
     setTransitionDirection(nextIndex > currentIndex ? 1 : -1);
     setHasNavigated(true);
+    setEngineerSubPage(null);
     setPendingRoute(route);
   };
   const swipeGesture = usePanGesture({
-    enabled: pendingRoute === null,
+    enabled: pendingRoute === null && !isEngineerSubPage,
     activeOffsetX: [-15, 15],
     failOffsetY: [-15, 15],
     runOnJS: true,
@@ -155,10 +193,10 @@ export const Router = () => {
     },
   });
   const openSupport = () => {
-    const supportRoute = routes.find((route) => route.label === 'Support');
+    const supportRoute = routes.find((route) => route.key === 'support');
     if (supportRoute) selectRoute(supportRoute);
   };
-  const navigate = (destination: HomeQuickLinkRoute) => {
+  const navigate = (destination: HomeQuickLinkRoute | EngineerDestination) => {
     if (destination === 'DeliveryScheduleEditor') {
       router.push({
         pathname: '/DeliveryScheduleEditor',
@@ -166,10 +204,18 @@ export const Router = () => {
       });
       return;
     }
-    router.push({
-      pathname: '/Machines',
-      params: { intent: 'report_fault' },
-    });
+    if (destination === 'ReportFault') {
+      router.push({
+        pathname: '/Machines',
+        params: { intent: 'report_fault' },
+      });
+      return;
+    }
+    const routeKey = destination === 'filterDueMap' ? 'maps' : destination;
+    if (destination === 'filterDueMap') setEngineerMapInitialView('filters');
+    else if (destination === 'maps') setEngineerMapInitialView('calls');
+    const route = engineerRoutes.find(({ key }) => key === routeKey);
+    if (route) selectRoute(route);
   };
   const openMachine = (
     accountId: string,
@@ -191,16 +237,39 @@ export const Router = () => {
     if (!pendingRoute) return;
 
     const frame = requestAnimationFrame(() => {
-      setActiveRoute(pendingRoute);
+      setActiveRouteKey(pendingRoute.key);
       setPendingRoute(null);
     });
 
     return () => cancelAnimationFrame(frame);
   }, [pendingRoute]);
 
+  const handleModeSwitch = async (nextMode: AppMode) => {
+    setActiveRouteKey('home');
+    setEngineerSubPage(null);
+    await setMode(nextMode);
+  };
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    setSignOutError(false);
+    try {
+      await Auth.LogOut();
+      setStatus('signedOut');
+      router.replace('/signIn');
+    } catch (error) {
+      console.error('Unable to sign out:', error);
+      setSignOutError(true);
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  if (modeLoading) return <C.Loader />;
+
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      {landscapeWeb && !keyboardVisible && (
+      {landscapeWeb && !keyboardVisible && !isEngineerSubPage && (
         <LandscapeNavigation
           routes={visibleRoutes}
           activeRoute={activeRoute}
@@ -209,7 +278,7 @@ export const Router = () => {
       )}
       <GestureDetector gesture={swipeGesture}>
         <Animated.View
-          key={activeRoute.label}
+          key={isEngineerSubPage ? engineerSubPage : activeRoute.key}
           entering={
             hasNavigated
               ? transitionDirection > 0
@@ -230,10 +299,33 @@ export const Router = () => {
             onOpenSupport={openSupport}
             onOpenMachine={openMachine}
             onNavigate={navigate}
+            onOpenCallDetails={() => setEngineerSubPage('callDetails')}
+            onOpenMachineDetails={() => setEngineerSubPage('machineDetails')}
+            onBack={() => setEngineerSubPage(null)}
+            initialMapView={engineerMapInitialView}
+            onMapViewChange={setEngineerMapInitialView}
           />
+          {!profileLoading && !isEngineerSubPage && activeRoute.key === 'home' ? (
+            <View pointerEvents="box-none" style={styles.userButton}>
+              <C.UserModal
+                visible={accountModalVisible}
+                onVisibleChange={setAccountModalVisible}
+                email={profile?.email ?? ''}
+                userRole={userRole}
+                appMode={mode}
+                onSwitchMode={handleModeSwitch}
+                isAccountAdmin={mode === 'customer' && profile?.is_account_admin === true}
+                onManageUsers={() => router.push('/ManageUsers')}
+                accountNames={accounts.map((account) => account.company_name)}
+                signingOut={signingOut}
+                signOutError={signOutError}
+                onSignOut={handleSignOut}
+              />
+            </View>
+          ) : null}
         </Animated.View>
       </GestureDetector>
-      {!landscapeWeb && !keyboardVisible && visibleRoutes.length > 1 && <View
+      {!isEngineerSubPage && !landscapeWeb && !keyboardVisible && visibleRoutes.length > 1 && <View
         style={[
           styles.navigation,
           { backgroundColor: theme.backgroundElement, borderTopColor: theme.border },
@@ -242,20 +334,20 @@ export const Router = () => {
       >
         {visibleRoutes.map((route) => (
           <Button
-            key={route.label}
+            key={route.key}
             accessibilityLabel={('tabLabel' in route && route.tabLabel) || route.label}
             accessibilityRole="tab"
-            accessibilityState={{ selected: route === activeRoute }}
+            accessibilityState={{ selected: route.key === activeRoute.key }}
             icon={
               <View style={{ alignItems: 'center', gap: 1 }}>
                 <route.Icon
                   size={20}
-                  color={route === activeRoute ? theme.button : theme.textSecondary}
+                  color={route.key === activeRoute.key ? theme.button : theme.textSecondary}
                 />
                 <C.Typography
                   text={('tabLabel' in route && route.tabLabel) || route.label}
                   variant="caption"
-                  style={{ color: route === activeRoute ? theme.button : theme.textSecondary }}
+                  style={{ color: route.key === activeRoute.key ? theme.button : theme.textSecondary }}
                 />
               </View>
             }

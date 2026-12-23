@@ -42,4 +42,10 @@ export const styles = StyleSheet.create({
     paddingVertical: 0,
     width: '100%',
   },
+  userButton: {
+    bottom: 16,
+    position: 'absolute',
+    right: 16,
+    zIndex: 1,
+  },
 });

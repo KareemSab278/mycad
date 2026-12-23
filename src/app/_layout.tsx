@@ -8,6 +8,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertProvider } from '../components/Alert/Alert';
 import { AccountSelectionProvider } from '../hooks/account-selection-context';
+import { AppModeProvider } from '../hooks/app-mode-context';
 import { AuthProvider, useAuth } from '../hooks/auth-context';
 import { ColorSchemeProvider } from '../hooks/color-scheme-context';
 import { useColorScheme } from '../hooks/use-color-scheme';
@@ -108,7 +109,9 @@ const AuthenticatedNavigation = () => {
   return status === 'signedIn' ? (
     <AccountSelectionProvider>
       <UserProfileProvider>
-        <AppNavigation />
+        <AppModeProvider>
+          <AppNavigation />
+        </AppModeProvider>
       </UserProfileProvider>
     </AccountSelectionProvider>
   ) : (

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../../hooks/use-theme';
+import type { AppMode, UserRole } from '../../types';
 import { Buttons } from '../Buttons/Buttons';
 import { Modal } from '../Modal/Modal';
 import { Typography } from '../Typography/Typography';
@@ -9,6 +10,9 @@ type UserModalProps = {
   visible: boolean;
   onVisibleChange: (visible: boolean) => void;
   email: string;
+  userRole: UserRole;
+  appMode: AppMode;
+  onSwitchMode: (mode: AppMode) => void | Promise<void>;
   isAccountAdmin: boolean;
   onManageUsers: () => void;
   accountNames?: string[];
@@ -21,6 +25,9 @@ export const UserModal = ({
   visible,
   onVisibleChange,
   email,
+  userRole,
+  appMode,
+  onSwitchMode,
   isAccountAdmin,
   onManageUsers,
   accountNames,
@@ -78,9 +85,18 @@ export const UserModal = ({
                 style={{ color: theme.buttonText, fontSize: 28, fontWeight: '700' }}
               />
             </View>
-            <Typography text="Signed-in account" variant="title" />
             <Typography text={email} variant="body" />
-            {accountNames?.length ? (
+            {userRole === 'both' ? (
+              <Buttons.Secondary
+                label={`Switch to ${appMode === 'engineer' ? 'customer' : 'engineer'} mode`}
+                onPress={() => {
+                  const nextMode = appMode === 'engineer' ? 'customer' : 'engineer';
+                  closeModal();
+                  void onSwitchMode(nextMode);
+                }}
+              />
+            ) : null}
+            {accountNames?.length && appMode !== 'engineer' ? (
               <>
                 <Typography text={`Business Account${accountNames.length > 1 ? 's' : ''}:`} variant="caption" />
                 <Typography text={`${accountNames.map(name => name.trim()).join(', ')}`} variant="caption" />
