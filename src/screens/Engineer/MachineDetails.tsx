@@ -138,6 +138,10 @@ export const EngineerMachineDetails = ({ machine, onCreateCall }: Props) => {
         ) : null}
         {selectedTab === 'machine' && machine ? (
           <>
+            <C.Buttons.Primary
+              label={`Create service call for machine ${machine.machine_id}`}
+              onPress={() => onCreateCall?.(String(machine.machine_id))}
+            />
             <C.Box title="Machine">
               <View style={styles.data}>
                 {displayRow('Machine number', machine.machine_id)}
@@ -172,10 +176,6 @@ export const EngineerMachineDetails = ({ machine, onCreateCall }: Props) => {
                 {displayRow('Last meter visit', currentVisitInfo?.last_meter_visits)}
               </View>
             </C.Box>
-            <C.Buttons.Primary
-              label="Create service call for this machine"
-              onPress={() => onCreateCall?.(String(machine.machine_id))}
-            />
           </>
         ) : null}
         {selectedTab === 'filter' ? (

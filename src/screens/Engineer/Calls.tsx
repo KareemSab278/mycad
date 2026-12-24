@@ -174,6 +174,10 @@ export const EngineerCalls = ({
           </C.Box>
         ) : null}
         {profile && loading ? <C.Loader /> : null}
+        <C.Buttons.Primary
+          label="Create service call"
+          onPress={() => setCreateCallVisible(true)}
+        />
         {profile && !loading && !error && calls.length === 0 ? (
           <C.Box title="No calls" description="There are no calls in this queue.">
             <C.Typography text="Try another service-call queue." variant="caption" />
@@ -200,10 +204,7 @@ export const EngineerCalls = ({
             />
           </C.Box>
         )) : null}
-        <C.Buttons.Primary
-          label="Create service call"
-          onPress={() => setCreateCallVisible(true)}
-        />
+
       </C.Container>
 
       <C.Modal

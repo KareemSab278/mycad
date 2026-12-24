@@ -15,6 +15,7 @@
       },
       "infoPlist": {
         "NSCameraUsageDescription": "Allow myCAD to use the camera to scan machine QR codes.",
+        "NSLocationWhenInUseUsageDescription": "Allow myCAD to use your location to show nearby service calls and machines.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
